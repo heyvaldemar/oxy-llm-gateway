@@ -1,4 +1,4 @@
-fastapi==0.163.1
+fastapi==0.165.0
 starlette==1.10.0
 uvicorn==0.54.0
 httpx==0.28.1
@@ -6,7 +6,7 @@ supabase==2.34.1
 python-dotenv==1.2.4
 cryptography==50.0.2
 structlog==24.4.0
-pydantic==2.14.3
+pydantic==2.14.4
 email-validator==2.4.0  # PYDANTIC: Email validation for user registration/auth
 redis[hiredis]==5.2.1
 slowapi==0.1.10

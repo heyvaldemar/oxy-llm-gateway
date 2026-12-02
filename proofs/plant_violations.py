@@ -17,6 +17,9 @@ script exits non-zero.
   kill          the gateway ignores a session's kill state
   kill_record   a killed session's row loses who, when and why
   local_key     a local model needs a provider key again (400, never served)
+  provider_error_row  the row and the refund of a request the provider could not serve are
+                queued as a background task before the error is raised, where FastAPI drops
+                them (1.1.3's order): no row, and the reservation stays counted as spent
   provider_key  the Gemini adapter sends the key of whichever organization's provider was built
                 last (1.1.1's process-wide setting): concurrent organizations cross
   local_price   a local model's price is ignored: no budget ever caps it
@@ -146,6 +149,12 @@ PLANTS = {
         "edits": [("routes/proxy.py",
                    "    except ProviderNotConfigured:\n        if provider_name in LOCAL_PROVIDERS:\n",
                    "    except ProviderNotConfigured:\n        if False:  # PLANTED VIOLATION: a local model needs a provider key again\n")],
+    },
+    "provider_error_row": {
+        "proof": "providererrors", "run": "providererrors",
+        "edits": [("routes/proxy.py",
+                   "        await log_request(\n            key_data[\"user_id\"]",
+                   "        BackgroundTasks().add_task(log_request,  # PLANTED VIOLATION: queued where a raise drops it\n            key_data[\"user_id\"]")],
     },
     "provider_key": {
         "proof": "providerkeys", "run": "providerkeys",

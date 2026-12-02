@@ -682,6 +682,41 @@ async def record_blocked_request(
         log.warning("blocked_request_log_failed", reason=reason, error=str(e)[:200])
 
 
+async def record_failed_request(
+    *,
+    key_data: CacheData,
+    model: str,
+    provider: str,
+    subscription_id: Optional[str],
+    reserved_amount: Decimal,
+    privacy_mode: Optional[str],
+    prompt_text: Optional[str],
+    request_start_ms: float,
+    agent_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+) -> None:
+    """Write the request_logs row of a request the gateway accepted and could not serve
+    (the provider answered with an error, could not be reached, or the request could not
+    be built), and give back the budget that was reserved for it.
+
+    Awaited, never queued. Up to 1.1.3 these paths queued the row as a background task and
+    then raised: FastAPI does not run background tasks of a request that raises, so such a
+    request left no row and its reservation stayed counted as spent for good.
+    """
+    try:
+        await log_request(
+            key_data["user_id"], key_data["project_id"], key_data["organization_id"], model, provider,
+            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reserved_amount,
+            api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
+            privacy_mode=privacy_mode,
+            prompt_text=prompt_text,
+            response_text=None,
+            latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+        )
+    except Exception as e:
+        log_error_safe(log, "failed_request_log_failed", e, project_id=key_data.get("project_id"))
+
+
 async def check_and_celebrate_first_request(user_id: str, cost: Decimal, model: str):
     """
     FIRST REQUEST ACHIEVEMENT
@@ -1737,7 +1772,16 @@ async def chat_completions_proxy(
     # =========================================================================
     
     # Step 2: Fetch the provider's API key from DB/Vault
-    provider_api_key = await get_provider_api_key(organization_id, provider_name)
+    try:
+        provider_api_key = await get_provider_api_key(organization_id, provider_name)
+    except Exception:
+        # The budget is reserved by now: a request with no key to send is a failed request.
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+        )
+        raise
     
     # =========================================================================
     # UNIVERSAL MOCK MODE (All Providers)
@@ -1820,13 +1864,6 @@ async def chat_completions_proxy(
         })
     # =========================================================================
     
-    # Step 3: Get provider instance with the correct API key and http_client
-    provider_instance = provider_registry.get_provider_for_model(
-        model=model,
-        api_key=provider_api_key,
-        http_client=resources.http_client
-    )
-    
     stream = body_dict.get("stream", False)
     response_cache = resources.response_cache
     cached_response_data = None
@@ -1897,6 +1934,13 @@ async def chat_completions_proxy(
     
     # Make provider request
     try:
+        # Step 3: Get provider instance with the correct API key and http_client. Inside the
+        # try: a key the adapter refuses (a ValueError) answers 400 and is recorded like the rest.
+        provider_instance = provider_registry.get_provider_for_model(
+            model=model,
+            api_key=provider_api_key,
+            http_client=resources.http_client
+        )
         if stream:
             # =================================================================
             # STREAMING IMPLEMENTATION
@@ -2202,15 +2246,10 @@ async def chat_completions_proxy(
     
     except ValueError as e:
         log.error("provider_request_config_error", user_id=user_id, error=str(e))
-        bt.add_task(
-            log_request,
-            user_id, project_id, organization_id, model, provider_name,
-            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reservation_amount,
-            api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
-            privacy_mode=privacy_mode,
-            prompt_text=prompt_snapshot,
-            response_text=None,
-            latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
         )
         raise HTTPException(
             status_code=400,
@@ -2231,15 +2270,10 @@ async def chat_completions_proxy(
             status_code=status_code,
             error_body=e.safe_body
         )
-        bt.add_task(
-            log_request,
-            user_id, project_id, organization_id, model, provider_name,
-            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reservation_amount,
-            api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
-            privacy_mode=privacy_mode,
-            prompt_text=prompt_snapshot,
-            response_text=None,
-            latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
         )
         raise HTTPException(
             status_code=status_code,
@@ -2261,15 +2295,10 @@ async def chat_completions_proxy(
             error_body=safe_body,
             provider=provider_name
         )
-        bt.add_task(
-            log_request,
-            user_id, project_id, organization_id, model, provider_name,
-            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reservation_amount,
-            api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
-            privacy_mode=privacy_mode,
-            prompt_text=prompt_snapshot,
-            response_text=None,
-            latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
         )
         raise HTTPException(
             status_code=status_code,
@@ -2288,12 +2317,10 @@ async def chat_completions_proxy(
             provider=provider_name,
             error=str(e)
         )
-        bt.add_task(
-            log_request,
-            user_id, project_id, organization_id, model, provider_name,
-            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reservation_amount,
-            api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
-            latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
         )
         raise HTTPException(
             status_code=502,
@@ -2309,12 +2336,10 @@ async def chat_completions_proxy(
     except Exception as e:
         log.error("provider_request_failed", user_id=user_id, error=str(e), exc_info=True)
         # Log error
-        bt.add_task(
-            log_request,
-            user_id, project_id, organization_id, model, provider_name,
-            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reservation_amount,
-            api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
-            latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
         )
         raise HTTPException(
             status_code=500,

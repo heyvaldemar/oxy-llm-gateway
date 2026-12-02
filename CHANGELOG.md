@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.4] - 2026-12-02
+
+A request the provider could not serve is audited, and the budget reserved for it comes back.
+
+### Fixed
+
+- A request that the provider answered with an error, that could not reach the provider, or for which no provider could be built left no `request_logs` row, and the budget reserved for it stayed counted as spent. The row and the refund were queued as a background task right before an error was raised, and FastAPI does not run the background tasks of a request that raises. The refusals the gateway makes itself were fixed in this way earlier (awaited, so that the audit trail does not depend on background tasks); the five handlers for the provider's failures were not. Streams were not affected: their errors are recorded from inside the stream.
+- Measured on the proofs' stack against the recording fake, 9 requests to a project with a $0.05 budget, three answered with HTTP 500, three with a dropped connection and three with silence, left no row and kept 9 reservations of $0.001425 (the project's spend counter went from $0.001425 to $0.01425); the budget then bought 25 of the 34 requests it buys. With the fix the same 9 requests have 9 rows with the status `error`, the counter is where it was and the budget buys all 34.
+- **Nothing was overspent.** A reservation that is not returned makes the project's spend counter higher than what was spent, so the budget runs out early; it never lets a project spend more than its limit. Every failed request cost its project one reservation for good, because nothing returned it and nothing resets a project's budget. A project with no budget (limit 0) reserves nothing and was only missing the row. A project that was hit before this release has a spend counter above what it spent, by one reservation for each failed request; its real spend is the sum of the costs in its `request_logs` rows, and the counter can be set back to that.
+- The same handlers now cover two failures that came before the provider call and were never recorded: no key for the provider once the budget was reserved (still answered 400, now recorded), and a key an adapter refuses when it is built, such as a Google key of the wrong shape: the request path answered an unhandled 500, and now answers 400 `PROVIDER_CONFIG_MISSING`, as its handler was written to.
+- The README's claim, a row for every request made with a valid key, named the refusals and was silent about provider failures, for which it did not hold; it names them now and the proof below measures them (`tests/test_provider_error_path.py`, 9 more tests, 8 of them failing on 1.1.3).
+
+### Proofs
+
+- A new proof, **providererrors**: 9 requests the recording fake fails (HTTP 500, a dropped connection, silence for longer than the engine waits), then the project's request_logs rows by status, its spend counter in Redis, and how many requests its budget buys afterwards. Planted violation `provider_error_row`: the row and the refund queued behind the error, as in 1.1.3. The fake provider fails a request whose prompt carries `[fail:500]`, `[fail:reset]` or `[fail:timeout]`.
+- Thirteen proofs and twenty-two planted violations. The **audit** proof counts these requests too: every request the proofs send has its row.
+
 ## [1.1.3] - 2026-12-02
 
 A provider's error is an answer again. Three places handed `log_error_safe` a response body alone, and the function takes a logger, an event name and an exception, so the handler written to turn an error status into an answer raised a TypeError instead.

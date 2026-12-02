@@ -2,6 +2,7 @@
 """Markdown summary of proofs/results.json and proofs/plants.json (for the CI job summary)."""
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -43,6 +44,11 @@ def rows(r, plants):
         rows.append(("providerkeys", "Provider keys", "%s organizations, each with a Google key of its own, sent %s Gemini requests alternating, %s at a time: %s left with the other organization's key, %s with any other"
                      % (k.get("organizations"), k.get("requests"), k.get("concurrent"), k.get("with_the_other_organizations_key"),
                         k.get("with_another_key")), k["ok"]))
+    if "providererrors" in r:
+        e = r["providererrors"]
+        rows.append(("providererrors", "Provider errors", "%s requests the provider answered with HTTP 500, with a dropped connection or with silence: %s audit rows with status error, the project's spend counter %s (it kept $%s of reservations); the budget then bought %s of %s requests"
+                     % (e.get("failed_requests"), e.get("audit_rows_error"), "back where it was" if Decimal(e.get("kept_reservations_usd") or "1") == 0 else "moved",
+                        e.get("kept_reservations_usd"), e.get("served_after"), e.get("affordable")), e["ok"]))
     if "mcp" in r:
         m = r["mcp"]
         refused = m.get("refused") or {}

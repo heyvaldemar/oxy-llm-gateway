@@ -17,7 +17,7 @@ The last two badges are not typed by hand: they are CI's proofs over the last 30
 
 A complete control plane for LLM traffic, split across:
 
-- **`packages/engine`** — FastAPI gateway exposing an OpenAI-compatible `/v1/chat/completions` endpoint with provider routing (OpenAI, Anthropic, Gemini, and any OpenAI-compatible endpoint through `OPENAI_API_BASE`), per-project budgets, response caching, DLP, kill switch, audit logs, and cost attribution. 613 offline unit tests.
+- **`packages/engine`** — FastAPI gateway exposing an OpenAI-compatible `/v1/chat/completions` endpoint with provider routing (OpenAI, Anthropic, Gemini, and any OpenAI-compatible endpoint through `OPENAI_API_BASE`), per-project budgets, response caching, DLP, kill switch, audit logs, and cost attribution. 622 offline unit tests.
 - **`packages/ui`** — Next.js dashboard for keys, agents, budgets, privacy modes, audit logs, billing, intelligence, and playground.
 - **`db/`** — Postgres golden schema plus a Supabase-compatibility shim so the same code runs on either a hosted Supabase project or a local self-hosted stack.
 - **`docker-compose.yml`** — the local stack: Postgres, PostgREST, GoTrue (auth), Mailpit (local mail for magic links), nginx (URL-shape adapter), Redis, the engine with six background workers, and the UI.
@@ -156,7 +156,7 @@ What the gateway does today (heuristic where noted, best-effort, no SLA); what i
 - **Request export** — the organization's request log as CSV (`GET /v1/exports/requests.csv`)
 - **Privacy modes** — `zero_prompt_logging`, `metadata_only`, `debug_full`
 - **DLP** — regex detection before a request leaves the gateway: API keys and tokens (OpenAI, Anthropic, AWS, Stripe live, GitHub, Slack, Google), JWTs, private keys and card numbers. Email addresses alone are not blocked.
-- **Audit logs** — a `request_logs` row for every request made with a valid key, refusals included (by the budget, DLP, the kill switch, the burst limit, a suspended organization, a body that is not JSON), kept when the key is revoked; and an admin audit log; a retention window per organization is stored (`/v1/privacy`)
+- **Audit logs** — a `request_logs` row for every request made with a valid key, refusals included (by the budget, DLP, the kill switch, the burst limit, a suspended organization, a body that is not JSON) and requests the provider could not serve (an error status, a dropped connection, no answer), whose reserved budget is returned, kept when the key is revoked; and an admin audit log; a retention window per organization is stored (`/v1/privacy`)
 - **Rate limiting and security headers** — per-key throttling, HSTS/CSP/etc.
 - **Geo / IP protections** — header-first country/region blocking
 - **Notification settings** — Slack, Discord and Zapier webhook URLs and events per organization are stored (`/v1/notifications/settings`); budget alerts are sent to them, see below for the rest
@@ -184,19 +184,20 @@ Oxy speaks the OpenAI API on both sides, so an inference gateway like the second
 | Claim | Measured |
 |---|---|
 | A budget is never overspent | 541 requests, 100 at a time, against a $0.05 budget: the provider served 35 completions, exactly what the budget buys; overspend $0. After the budget worker's sync cycles, 0 of 20 more were served, and 0 of 20 after Redis lost the spend counter |
-| DLP stops secrets before the provider | 11 secret types sent; 0 reached the provider; a clean control request did. A 400,018-character prompt built for the patterns' worst case was answered in 0.14 s; with either 1.1.0 pattern planted back, no answer within 60 s |
-| The kill switch stops a session | 214 requests started after `POST /v1/agent-sessions/{id}/kill` returned; 0 reached the provider; first blocked response 77 ms after the call. Another tenant's kill attempt answered 404. The killed session's row records who, when and why |
+| DLP stops secrets before the provider | 11 secret types sent; 0 reached the provider; a clean control request did. A 400,018-character prompt built for the patterns' worst case was answered in 0.12 s; with either 1.1.0 pattern planted back, no answer within 60 s |
+| The kill switch stops a session | 291 requests started after `POST /v1/agent-sessions/{id}/kill` returned; 0 reached the provider; first blocked response 146 ms after the call. Another tenant's kill attempt answered 404. The killed session's row records who, when and why |
 | A local model gets the same gateway | 12 requests for `vllm/proof-model` against a $0.02 budget, at a price of $0.0055 a request that the operator sets: the server served 3, exactly what the budget buys; overspend $0, 9 answered 402. 11 secret types sent to it: 11 refused with 451, 0 reached the server, a clean control request did. A killed session's next 5 requests answered 410; 0 reached the server. No provider key is configured anywhere |
-| Each organization's requests leave with its own provider key | 80 Gemini requests alternating between two organizations, each with a Google key of its own in the vault, 40 in flight at a time: the recording fake saw 80 with the sender's own key, 0 with the other organization's and 0 with any other. With the key made a setting of the whole process again, as 1.1.1 had it, 21 of the 80 crossed |
+| Each organization's requests leave with its own provider key | 80 Gemini requests alternating between two organizations, each with a Google key of its own in the vault, 40 in flight at a time: the recording fake saw 80 with the sender's own key, 0 with the other organization's and 0 with any other. With the key made a setting of the whole process again, as 1.1.1 had it, 25 of the 80 crossed |
+| A provider's failure is audited and costs no budget | 9 requests to a project with a $0.05 budget, three answered by the recording fake with HTTP 500, three with a dropped connection and three with silence: 9 `request_logs` rows with the status `error`, the project's spend counter back at $0.001425 where it was, and the budget then bought all 34 requests it buys, the 35th answered 402. With the row and the refund queued behind the error, as 1.1.3 had it, 0 rows, $0.012825 kept and 25 of the 34 bought |
 | An MCP server is reached only where the operator allows | 4 addresses inside the stack (the fake provider under its own name, 127.0.0.1, the metadata address 169.254.169.254, Redis) refused with 400 at registration; a URL stored before the check refused when its tool was called (502); 0 requests reached inside. The server named in `MCP_ALLOWED_HOSTS` was registered and called (200) |
 | One tenant cannot act as another's agent | 25 requests carrying another tenant's agent and session ids: 25 refused with 403, 0 reached the provider, 0 logged against that tenant's agent |
 | A revoked key stops at once | a key used a moment before (so cached) is revoked: 10 of 10 next requests refused with 401, 0 reached the provider |
-| Without Redis, nothing unchecked gets through | Redis paused for 8.3 s: 4 requests against a budget answered 503, 4 in a killed session 410 (decided by Postgres); 0 of the 8 reached the provider. 2 requests needing neither check were served |
+| Without Redis, nothing unchecked gets through | Redis paused for 8.2 s: 4 requests against a budget answered 503, 4 in a killed session 410 (decided by Postgres); 0 of the 8 reached the provider. 2 requests needing neither check were served |
 | The browser cannot reach the engine's data | 27 database functions called through PostgREST with the public anon key and with a user's token: 0 callable; 41 tables, all with row-level security; 0 policies open to the browser roles |
-| No key is stored in the clear | 16 tenants' keys checked against every name and value of 79 Redis keys: 0 found. One provider secret stored twice in the bundled vault: 2 different ciphertexts; one changed byte: refused |
-| Every request is audited | 1,011 requests sent with a valid key by the proofs above, 1,011 `request_logs` rows, refusals included, 5 of them refused by the burst limit (429). A key revoked in the dashboard kept all 4 of its rows; `request_logs.api_key_id` is `ON DELETE SET NULL` |
+| No key is stored in the clear | 17 tenants' keys checked against every name and value of 74 Redis keys: 0 found. One provider secret stored twice in the bundled vault: 2 different ciphertexts; one changed byte: refused |
+| Every request is audited | 1,162 requests sent with a valid key by the proofs above, 1,162 `request_logs` rows, refusals and the 9 requests the provider failed included, 5 of them refused by the burst limit (429). A key revoked in the dashboard kept all 4 of its rows; `request_logs.api_key_id` is `ON DELETE SET NULL` |
 
-`proofs/plant_violations.py` then plants, one at a time, the bug each proof exists for (a non-atomic reservation, the old spend ledger that reset every minute, DLP switched off, the email and JWT patterns made quadratic again, the kill state ignored, another tenant's ids accepted, a revoked key left in the cache, fail-open checks when Redis is down, the database functions and an open policy re-granted to the browser roles, the cache named by the raw key, audit writes dropped, a dashboard revoke that deletes the key and cascades its audit rows, a burst-limited request left without its row, a killed session's row that forgets who killed it and why, a local model that needs a provider key again, a local model's price ignored, the Gemini adapter's key a setting of the whole process again (two organizations' requests cross), every address counted as public for an MCP server, a tool call that trusts the stored URL, the vault's old AES-CBC with one all-zero IV), requires that proof to fail, and restores the code. CI runs both on every push and daily (job **Proofs, each shown its planted violation**) and keeps the JSON; the branch `status` keeps the last 30 days.
+`proofs/plant_violations.py` then plants, one at a time, the bug each proof exists for (a non-atomic reservation, the old spend ledger that reset every minute, DLP switched off, the email and JWT patterns made quadratic again, the kill state ignored, another tenant's ids accepted, a revoked key left in the cache, fail-open checks when Redis is down, the database functions and an open policy re-granted to the browser roles, the cache named by the raw key, audit writes dropped, a dashboard revoke that deletes the key and cascades its audit rows, a burst-limited request left without its row, a killed session's row that forgets who killed it and why, a local model that needs a provider key again, a provider failure whose row and refund are queued where the error drops them, a local model's price ignored, the Gemini adapter's key a setting of the whole process again (two organizations' requests cross), every address counted as public for an MCP server, a tool call that trusts the stored URL, the vault's old AES-CBC with one all-zero IV), requires that proof to fail, and restores the code. CI runs both on every push and daily (job **Proofs, each shown its planted violation**) and keeps the JSON; the branch `status` keeps the last 30 days.
 
 ```bash
 docker compose -f docker-compose.yml -f proofs/docker-compose.proofs.yml up -d --build --wait
@@ -204,7 +205,7 @@ python3 proofs/run_proofs.py
 python3 proofs/plant_violations.py
 ```
 
-Every number in this table comes from one run: CI run [46947270442](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/46947270442) (job [Proofs, each shown its planted violation](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/46947270442/job/143698937611)) on 2026-12-02, on pull request #52 at `087a7e7`, the code of 1.1.2 (the release adds only this table's text), where all twelve proofs held and all twenty-one planted violations were caught. The stack is the default one, a single engine process on a GitHub-hosted runner. The latest run's numbers, with its run id, are in [`status.json`](https://github.com/heyvaldemar/oxy-llm-gateway/blob/status/status.json); they move a little from run to run (the kill switch's first refusal, the number of requests sent).
+Every number in this table comes from one run: CI run [46967155704](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/46967155704) (job [Proofs, each shown its planted violation](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/46967155704/job/143771223508)) on 2026-12-02, on pull request #54 at `30f988c`, the code of 1.1.4 (the release adds only this table's text), where all thirteen proofs held and all twenty-two planted violations were caught. The stack is the default one, a single engine process on a GitHub-hosted runner. The latest run's numbers, with its run id, are in [`status.json`](https://github.com/heyvaldemar/oxy-llm-gateway/blob/status/status.json); they move a little from run to run (the kill switch's first refusal, the number of requests sent).
 
 ## Scope and honest limitations
 
@@ -222,7 +223,7 @@ Every number in this table comes from one run: CI run [46947270442](https://gith
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (613 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (622 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -247,7 +248,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 613 offline unit tests, about ten seconds
+make test-core          # 622 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

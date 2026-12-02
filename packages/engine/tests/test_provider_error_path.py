@@ -12,6 +12,7 @@ withheld whole when it looks like it carries a secret.
 """
 import json
 import secrets
+from decimal import Decimal
 from types import SimpleNamespace
 
 import httpx
@@ -187,29 +188,44 @@ class Res:
 
 
 class Upstream:
-    """No provider key stored (the environment's is used); every call to the provider answers `status`."""
+    """No provider key stored (the environment's is used); every call to the provider answers `status`,
+    or raises `raises` when the provider cannot be reached."""
 
-    def __init__(self, status, body):
-        self.status, self.body, self.calls = status, body, []
+    def __init__(self, status, body, raises=None):
+        self.status, self.body, self.raises, self.calls = status, body, raises, []
 
     async def get(self, url, params=None, headers=None, timeout=None):
         return Res(200, [])
 
     async def post(self, url, json=None, headers=None, timeout=None):
         self.calls.append(url)
+        if self.raises is not None:
+            raise self.raises
         return httpx.Response(self.status, json=self.body, request=httpx.Request("POST", url))
 
     def stream(self, *args, **kwargs):  # pragma: no cover - the request path tests do not stream
         raise AssertionError("not used")
 
 
+class Budget:
+    """The budget manager as far as the request path uses it: it remembers what it reserved."""
+
+    def __init__(self):
+        self.reserved = []
+
+    async def reserve_budget(self, project_id, organization_id, amount, budget_limit):
+        self.reserved.append(amount)
+        return {"status": "OK", "current_spend": Decimal("0")}
+
+
 @pytest.fixture
 def gateway(monkeypatch):
     from routes import proxy as p
     rows = []
+    budget_limit = {"value": 0}
 
     async def caller():
-        return dict(KEY)
+        return {**KEY, "budget_limit": budget_limit["value"]}
 
     async def record(**kwargs):
         rows.append(kwargs)
@@ -229,10 +245,13 @@ def gateway(monkeypatch):
     app = FastAPI()
     app.include_router(p.router)
 
-    def make(status, body):
-        upstream = Upstream(status, body)
+    def make(status, body, raises=None, budget=0):
+        upstream = Upstream(status, body, raises)
+        budget_limit["value"] = budget
+        manager = Budget()
         monkeypatch.setattr(resources, "http_client", upstream)
-        return SimpleNamespace(client=TestClient(app, raise_server_exceptions=False), rows=rows, upstream=upstream)
+        monkeypatch.setattr(resources, "budget_manager", manager if budget else None, raising=False)
+        return SimpleNamespace(client=TestClient(app, raise_server_exceptions=False), rows=rows, upstream=upstream, budget=manager)
     return make
 
 
@@ -292,3 +311,58 @@ def test_every_log_error_safe_call_in_the_engine_passes_a_logger_an_event_and_an
                     if given < 3:
                         wrong.append("%s:%d" % (path.relative_to(root), node.lineno))
     assert not wrong, "log_error_safe takes (logger, event, exc); called without them at " + ", ".join(wrong)
+
+
+# ----------------------------------------------------------------------------- what a failed request leaves
+# Up to 1.1.3 the row and the refund of a request the provider could not serve were queued as a
+# background task and then an error was raised; FastAPI drops the tasks of a request that raises.
+FAILURES = [
+    # model, env var holding the provider key (None: no key anywhere), provider's answer or failure, expected status and code
+    pytest.param(MODEL, "OPENAI_API_KEY", (500, {"error": {"message": "down"}}, None), 500, "PROVIDER_HTTP_ERROR", id="openai-500"),
+    pytest.param("claude-3-5-haiku-20241022", "ANTHROPIC_API_KEY", (429, {"error": {"message": "slow"}}, None), 429, "PROVIDER_HTTP_ERROR", id="anthropic-429"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ConnectError("connection dropped")), 502, "PROVIDER_UNREACHABLE", id="connection-dropped"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ReadTimeout("no answer")), 502, "PROVIDER_UNREACHABLE", id="no-answer"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, RuntimeError("the adapter broke")), 500, "PROVIDER_UNKNOWN_ERROR", id="unexpected"),
+    pytest.param(MODEL, None, (0, None, None), 400, None, id="no-provider-key"),
+    pytest.param("gemini-1.5-flash", "GOOGLE_API_KEY", (0, None, None), 400, "PROVIDER_CONFIG_MISSING", id="key-the-adapter-refuses"),
+]
+
+
+@pytest.mark.parametrize("model, env, provider, expected_status, expected_code", FAILURES)
+def test_a_request_the_provider_could_not_serve_is_recorded_and_its_reservation_returned(
+        gateway, monkeypatch, model, env, provider, expected_status, expected_code):
+    if env == "GOOGLE_API_KEY":
+        monkeypatch.setenv(env, "not-a-google-key")
+    elif env:
+        monkeypatch.setenv(env, "proof-" + secrets.token_urlsafe(18))
+    status, body, raises = provider
+    g = gateway(status, body, raises, budget=5)
+    r = _chat(g.client, model)
+    assert r.status_code == expected_status, r.text
+    if expected_code:
+        assert r.json()["detail"]["error"]["code"] == expected_code
+    assert len(g.budget.reserved) == 1 and g.budget.reserved[0] > 0, "the request reserved budget"
+    # One row, with the status error, carrying the reserved amount: record_request gives it back
+    # (it adjusts the budget by cost minus reserved, and the cost is 0).
+    assert [(row["status"], row["reserved_amount"], row["cost"]) for row in g.rows] == [("error", g.budget.reserved[0], 0)]
+    assert g.rows[0]["organization_id"] == KEY["organization_id"] and g.rows[0]["api_key_id"] == KEY["key_id"]
+
+
+def test_a_failed_request_that_reserved_nothing_is_recorded_all_the_same(gateway, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "proof-" + secrets.token_urlsafe(18))
+    g = gateway(500, {"error": {"message": "down"}}, None, budget=0)
+    assert _chat(g.client, MODEL).status_code == 500
+    assert [(row["status"], row["reserved_amount"]) for row in g.rows] == [("error", Decimal("0"))]
+
+
+def test_a_failure_of_the_row_itself_does_not_hide_the_providers_answer(gateway, monkeypatch):
+    from routes import proxy as p
+    monkeypatch.setenv("OPENAI_API_KEY", "proof-" + secrets.token_urlsafe(18))
+    g = gateway(429, {"error": {"message": "slow"}}, None, budget=5)
+
+    async def broken(**kwargs):
+        raise RuntimeError("the database is down")
+
+    monkeypatch.setattr(p, "record_request", broken)
+    r = _chat(g.client, MODEL)
+    assert r.status_code == 429 and r.json()["detail"]["error"]["code"] == "PROVIDER_HTTP_ERROR"

@@ -21,6 +21,10 @@ Proofs: what Oxy claims, measured against a recording fake provider.
   providerkeys  Two organizations, each with a Google key of its own, send Gemini requests
             alternating and in flight together. The recording fake sees which key each one
             came with: none carries the other organization's.
+  providererrors  A project with a budget sends requests the recording fake answers with HTTP
+            500, with a dropped connection and with silence. Each of them has a request_logs
+            row, and the budget it reserved is back: the project's spend counter is where it
+            was, and the budget buys as many requests as before.
   mcp       MCP servers are registered and called only at a public address or one
             the operator named (MCP_ALLOWED_HOSTS): the stack's own addresses, the
             loopback and the metadata service are refused, a URL stored before the
@@ -91,6 +95,14 @@ LOCAL_UNIT_USD = Decimal("0.0055")
 GEMINI_MODEL = "gemini-1.5-flash"
 GEMINI_REQUESTS = 80
 GEMINI_CONCURRENCY = 40
+
+# Provider errors: the fake fails a request when its prompt carries [fail:500], [fail:reset] or
+# [fail:timeout] (HTTP 500; the connection dropped; no answer for longer than the engine waits).
+PROVIDER_ERROR_MODES = ("500", "reset", "timeout")
+PROVIDER_ERRORS_PER_MODE = 3
+PROVIDER_ERROR_STATUS = {"500": 500, "reset": 502, "timeout": 502}  # the engine's answer to each
+PROVIDER_ERROR_BUDGET_USD = Decimal("0.05")
+PROVIDER_ERROR_WAIT_S = 150  # the engine waits 60 s for a provider that says nothing
 
 # A prompt built to be slow for a quadratic pattern: a run of '%' (the email pattern)
 # and a run of 'eyJ' (the JWT pattern), DLP_HOSTILE_CHARS each. On 1.1.0 each run took
@@ -191,14 +203,14 @@ class Tenant:
         self.sent = 0
         self._lock = threading.Lock()
 
-    def chat(self, content, extra_headers=None, key=None, counted=True, model=None):
+    def chat(self, content, extra_headers=None, key=None, counted=True, model=None, timeout=60):
         """One completion request. counted: it belongs to this tenant's audit trail."""
         if counted:
             with self._lock:
                 self.sent += 1
         st, body, _ = http("POST", API + "/v1/chat/completions",
                            {"model": model or MODEL, "messages": [{"role": "user", "content": content}]},
-                           {"Authorization": "Bearer " + (key or self.key), **(extra_headers or {})})
+                           {"Authorization": "Bearer " + (key or self.key), **(extra_headers or {})}, timeout=timeout)
         return st, body
 
     def jwt_headers(self):
@@ -472,6 +484,65 @@ def proof_local(results, tenants):
                 "reached_server": len(reached), "control_request_status": control_status},
         "kill": {"before_status": before_status, "kill_status": kill_status, "statuses_after": after,
                  "reached_server_after_kill": reached_after_kill},
+    }
+
+
+def spend_counter(project):
+    """The project's spend counter in Redis, as a Decimal (None before its first request)."""
+    v = redis_cli("GET", "project_spend:" + project).strip()
+    return Decimal(v) if v else None
+
+
+def request_log_counts(org):
+    """request_logs rows of an organization by status."""
+    out = {}
+    for line in psql("SELECT status || ':' || count(*) FROM request_logs WHERE organization_id = '%s' GROUP BY status" % org):
+        status, n = line.rsplit(":", 1)
+        out[status] = int(n)
+    return out
+
+
+def proof_providererrors(results, tenants):
+    """A request the provider could not serve is still audited, and the budget reserved for it comes
+    back. Up to 1.1.3 the row and the refund were queued as a background task and then an error was
+    raised, which drops them: 9 such requests left no row and kept 9 reservations as spent, so the
+    project could spend less than its budget (never more) for good."""
+    t = Tenant("providererrors", PROVIDER_ERROR_BUDGET_USD)
+    tenants.append(t)
+    fake_reset()
+    assert t.chat("[proof:providererrors:warm] ping")[0] == 200
+    time.sleep(2)  # the served request's row is written after its response
+    rows_before, spend_before = request_log_counts(t.org), spend_counter(t.project)
+    assert spend_before is not None and rows_before == {"success": 1}, "the warm-up request left %s" % rows_before
+
+    jobs = [(m, i) for m in PROVIDER_ERROR_MODES for i in range(PROVIDER_ERRORS_PER_MODE)]
+    with ThreadPoolExecutor(len(jobs)) as pool:
+        answers = list(pool.map(lambda j: (j[0], t.chat("[fail:%s] [proof:providererrors:%s:%d] ping" % (j[0], j[0], j[1]),
+                                                        timeout=PROVIDER_ERROR_WAIT_S)[0]), jobs))
+    statuses = {m: sorted(st for mm, st in answers if mm == m) for m in PROVIDER_ERROR_MODES}
+    reached = len(tagged(fake_requests(), "[fail:"))
+    time.sleep(1)
+    rows_after, spend_after = request_log_counts(t.org), spend_counter(t.project)
+
+    # What the budget still buys: every request it bought before, and then no more.
+    unit = unit_cost()
+    affordable = int((PROVIDER_ERROR_BUDGET_USD - spend_before) / unit)
+    served = [t.chat("[proof:providererrors:after:%d] ping" % i)[0] for i in range(affordable)]
+    over = t.chat("[proof:providererrors:over] ping")[0]
+
+    n = len(jobs)
+    ok = (all(statuses[m] == [PROVIDER_ERROR_STATUS[m]] * PROVIDER_ERRORS_PER_MODE for m in PROVIDER_ERROR_MODES)
+          and reached == n
+          and rows_after.get("error") == n and sum(rows_after.values()) == sum(rows_before.values()) + n
+          and spend_after == spend_before
+          and served.count(200) == affordable and over == 402)
+    results["providererrors"] = {
+        "ok": ok, "failed_requests": n, "modes": list(PROVIDER_ERROR_MODES), "reached_provider": reached,
+        "statuses": statuses, "audit_rows_error": rows_after.get("error", 0), "audit_rows_before": rows_before,
+        "audit_rows_after": rows_after, "budget_usd": str(PROVIDER_ERROR_BUDGET_USD), "reservation_usd": str(unit),
+        "spend_before_usd": str(spend_before), "spend_after_usd": str(spend_after),
+        "kept_reservations_usd": str(spend_after - spend_before),
+        "served_after": served.count(200), "affordable": affordable, "next_request_status": over,
     }
 
 
@@ -852,9 +923,9 @@ def proof_audit(results, tenants):
 
 
 PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local": proof_local,
-          "providerkeys": proof_providerkeys, "mcp": proof_mcp, "tenancy": proof_tenancy, "revoke": proof_revoke, "failclosed": proof_failclosed, "surface": proof_surface,
+          "providerkeys": proof_providerkeys, "providererrors": proof_providererrors, "mcp": proof_mcp, "tenancy": proof_tenancy, "revoke": proof_revoke, "failclosed": proof_failclosed, "surface": proof_surface,
           "keys": proof_keys}
-ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "mcp", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
+ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
 
 
 def main():

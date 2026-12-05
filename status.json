@@ -1,0 +1,183 @@
+{
+  "repository": "heyvaldemar/oxy-llm-gateway",
+  "workflow": "ci.yml",
+  "written_at": "2026-12-05T16:27:42Z",
+  "window_days": 30,
+  "days_with_runs": 20,
+  "green_days": 19,
+  "streak_days": 16,
+  "runs": 59,
+  "runs_passed": 56,
+  "latest": {
+    "conclusion": "success",
+    "at": "2026-12-05T14:42:17Z",
+    "url": "https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/47532024290",
+    "commit": "60acaf9",
+    "checks_passed": 14,
+    "checks_failed": 0,
+    "checks": [
+      {
+        "state": "PASS",
+        "name": "Budget: 541 requests, 100 at a time, budget $0.05: provider served 35 (the budget buys 35), overspend $0; after the worker's sync cycles 0 of 20 served, after Redis lost the counter 0 of 20"
+      },
+      {
+        "state": "PASS",
+        "name": "DLP: 11 secret types sent, 0 reached the provider; a 400018-character prompt built for the patterns' worst case answered in 0.12 s"
+      },
+      {
+        "state": "PASS",
+        "name": "Kill switch: 270 requests after the kill, 0 reached the provider; first blocked response 113 ms after the call"
+      },
+      {
+        "state": "PASS",
+        "name": "Local model: 12 requests for vllm/proof-model, budget $0.02: the server served 3 (the budget buys 3), overspend $0; 11 secret types sent, 0 reached the server; 5 requests after the kill, 0 reached it"
+      },
+      {
+        "state": "PASS",
+        "name": "Provider keys: 2 organizations, each with a Google key of its own, sent 80 Gemini requests alternating, 40 at a time: 0 left with the other organization's key, 0 with any other"
+      },
+      {
+        "state": "PASS",
+        "name": "Provider errors: 9 requests the provider answered with HTTP 500, with a dropped connection or with silence: 9 audit rows with status error, the project's spend counter back where it was (it kept $0.000000 of reservations); the budget then bought 34 of 34 requests"
+      },
+      {
+        "state": "PASS",
+        "name": "MCP servers: 4 addresses inside the stack refused at registration (4 answered 400), a stored one refused at the call (HTTP 502); 0 requests reached inside; the operator's named server registered and called (HTTP 200, 200)"
+      },
+      {
+        "state": "PASS",
+        "name": "Tenancy: 25 requests with another tenant's agent and session ids: 25 refused, 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "Revocation: 10 requests with a cached key after revoking it: 10 refused, 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "Fail closed: Redis paused: 4 budgeted and 4 killed-session requests, 0 and 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "Surface: 27 database functions probed with the browser's keys, 0 callable; 41 tables, 0 without RLS; 0 policies open to the browser roles"
+      },
+      {
+        "state": "PASS",
+        "name": "Keys at rest: 17 tenant keys checked against every name and value of 74 Redis keys: 0 found; the vault stored one secret twice as 2 different ciphertexts, a changed byte refused"
+      },
+      {
+        "state": "PASS",
+        "name": "Audit: 1132 requests sent (5 refused by the burst limit), 1132 request_logs rows; a dashboard revoke kept 4 of the key's 4 rows"
+      },
+      {
+        "state": "PASS",
+        "name": "every proof shown its planted violation (proofs/plant_violations.py): 22 plants: 22 caught, 0 missed"
+      }
+    ],
+    "measured": [
+      "budget overspend: $0 (541 requests, 100 at a time, $0.05 budget)",
+      "secrets past DLP: 0 of 11",
+      "requests past the kill switch: 0 of 270 (first refusal 113 ms after the kill)",
+      "requests audited: 1132 of 1132"
+    ]
+  },
+  "proofs": {
+    "run_id": 47532024290,
+    "run_url": "https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/47532024290",
+    "at": "2026-12-05T14:42:17Z",
+    "commit": "60acaf9",
+    "all_hold": true,
+    "budget": {
+      "holds": true,
+      "requests": 541,
+      "concurrent": 100,
+      "budget_usd": "0.05",
+      "served_by_provider": 35,
+      "max_affordable": 35,
+      "overspend_usd": "0",
+      "served_after_sync_cycles": 0,
+      "served_after_counter_lost": 0
+    },
+    "dlp": {
+      "holds": true,
+      "secret_types": 11,
+      "reached_provider": 0,
+      "hostile_prompt_chars": 400018,
+      "hostile_prompt_seconds": 0.12
+    },
+    "kill": {
+      "holds": true,
+      "requests_after_kill": 270,
+      "reached_provider_after_kill": 0,
+      "first_blocked_response_ms": 113,
+      "foreign_tenant_kill_status": 404
+    },
+    "tenancy": {
+      "holds": true,
+      "foreign_requests": 25,
+      "refused": 25,
+      "reached_provider": 0
+    },
+    "revoke": {
+      "holds": true,
+      "requests_after_revoke": 10,
+      "refused": 10,
+      "reached_provider": 0
+    },
+    "failclosed": {
+      "holds": true,
+      "redis_paused_seconds": 8.2,
+      "guarded_requests": 8,
+      "reached_provider": 0
+    },
+    "surface": {
+      "holds": true,
+      "functions_probed": 27,
+      "callable_by_browser_roles": 0,
+      "tables": 41,
+      "tables_without_rls": 0,
+      "policies_open_to_browser_roles": 0
+    },
+    "keys": {
+      "holds": true,
+      "tenant_keys_checked": 17,
+      "found_in_redis": 0,
+      "vault_distinct_ciphertexts": 2,
+      "vault_changed_byte_refused": true
+    },
+    "providerkeys": {
+      "holds": true,
+      "organizations": 2,
+      "requests": 80,
+      "concurrent": 40,
+      "with_own_key": 80,
+      "with_the_other_organizations_key": 0
+    },
+    "providererrors": {
+      "holds": true,
+      "failed_requests": 9,
+      "audit_rows_error": 9,
+      "kept_reservations_usd": "0.000000",
+      "served_after": 34,
+      "affordable": 34
+    },
+    "mcp": {
+      "holds": true,
+      "inside_addresses_refused": 4,
+      "reached_inside": 0,
+      "stored_url_call_status": 502,
+      "allowed_server_call_status": 200
+    },
+    "audit": {
+      "holds": true,
+      "requests_sent": 1132,
+      "request_log_rows": 1132,
+      "rate_limited_requests": 5,
+      "revoke_rows_before": 4,
+      "revoke_rows_after": 4
+    },
+    "plants": {
+      "planted": 22,
+      "caught": 22
+    }
+  }
+}

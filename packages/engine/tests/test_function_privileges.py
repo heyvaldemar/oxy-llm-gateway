@@ -163,3 +163,21 @@ def test_the_proofs_make_each_kind_of_function_and_the_plant_turns_the_setting_b
     assert '"prepared_statements": {' in plants and "docker-compose.plant-prepared.yml" in plants
     overlay = (ROOT / "proofs" / "docker-compose.plant-prepared.yml").read_text(encoding="utf-8")
     assert re.search(r'PGRST_DB_PREPARED_STATEMENTS:\s*"true"', overlay)
+
+
+def test_the_upgrade_script_holds_the_schemas_own_statements():
+    # db/upgrade-1.1.7.sql is for a database that already ran schema.sql, which runs once, on a fresh volume.
+    up = (DB / "upgrade-1.1.7.sql").read_text(encoding="utf-8")
+    statements = [
+        _statement("DO $$\nDECLARE r TEXT;", "END $$;"),
+        "DROP FUNCTION IF EXISTS fn_decrypt_provider_key(UUID);",
+        _statement("CREATE OR REPLACE FUNCTION fn_decrypt_provider_key("),
+        "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon, authenticated;",
+        "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO postgres, service_role;",
+    ]
+    for statement in statements:
+        assert statement in SCHEMA, statement[:60]
+        assert statement in up, statement[:60]
+    # The defaults first, so that the function made next starts under them; one transaction.
+    assert up.index("DO $$") < up.index("CREATE OR REPLACE FUNCTION fn_decrypt_provider_key(") < up.index("REVOKE ALL ON ALL FUNCTIONS")
+    assert up.count("\nBEGIN;\n") == 1 and up.rstrip().endswith("COMMIT;")

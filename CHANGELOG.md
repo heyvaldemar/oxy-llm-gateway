@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.1.7] - 2026-12-21
+
+Tightened default function privileges.
+
+### Security
+
+- Tightened default function privileges (#69). A database that already ran `db/schema.sql` keeps its old privileges until `db/upgrade-1.1.7.sql` runs: see Upgrading.
+
+### Changed
+
+- PostgREST in `docker-compose.yml` runs with `PGRST_DB_PREPARED_STATEMENTS: "false"`. A stack started from that file takes it with `docker compose up -d postgrest`; a PostgREST of your own needs the same variable.
+- fastapi 0.168.0 and uvicorn 0.56.0 (#70), the actions in the CodeQL and Scorecard workflows (#71) and the UI's 19 updates (#72): Dependabot's run of 2026-12-20.
+- 771 offline engine tests, 762 before (9 more, all in `tests/test_function_privileges.py`). 1 is skipped without `OXY_API_KEY`. The 13 proofs are unchanged; the planted violations are 25, 22 before: CI run 50706104277 on 435d1e3.
+
+### Upgrading
+
+`db/schema.sql` runs once, on a fresh volume, so a database made by an earlier release needs `db/upgrade-1.1.7.sql`, and the engine and the database change together: stop the stack, run the script, start 1.1.7.
+
+```bash
+docker compose stop
+docker compose up -d postgres
+docker compose exec -T postgres psql -U postgres -d oxy -v ON_ERROR_STOP=1 < db/upgrade-1.1.7.sql
+docker compose up -d --build
+```
+
+The script is one transaction and can run twice. It also repeats the schema's closing `REVOKE` and `GRANT` over the functions in `public`: a function of your own that a browser role has to call needs its own `GRANT` after it. On a database you do not run yourself, such as a hosted Supabase project, run the script in its SQL editor as the owner role.
+
 ## [1.1.6] - 2026-12-14
 
 What a failed call to the database or to a mail service says stays out of the log, and an answer to the client no longer repeats the database's text. PostgREST fills the body of a failed write with the values of the row (`Key (email)=(someone@example.com) already exists.`); up to 1.1.5 the engine wrote that body to its log in every privacy mode, and wrote the address an e-mail was going to beside the mail service's answer.

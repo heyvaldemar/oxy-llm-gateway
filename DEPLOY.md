@@ -234,7 +234,7 @@ docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d --remove-orphans
 ```
 
-Schema changes ship in `db/schema.sql`. For Pattern B (hosted Supabase) re-apply via the dashboard SQL editor or `psql -f db/schema.sql`. For Pattern A the schema only re-applies on a fresh volume; for in-place updates use a migration tool or apply incremental SQL manually.
+Schema changes ship in `db/schema.sql`. For Pattern B (hosted Supabase) re-apply via the dashboard SQL editor or `psql -f db/schema.sql`. For Pattern A the schema only re-applies on a fresh volume; for in-place updates use a migration tool or apply incremental SQL manually. A release that changes the database ships the SQL as `db/upgrade-<version>.sql`, with its steps in the CHANGELOG.
 
 ## Backups
 

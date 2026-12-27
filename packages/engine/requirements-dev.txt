@@ -12,7 +12,7 @@ pytest-xdist>=3.5.0  # Parallel test execution
 
 # Mocking & Faking
 fakeredis>=2.40.0
-lupa==2.8  # lets fakeredis run the real Lua scripts in tests/test_request_path_security.py
+lupa==2.9  # lets fakeredis run the real Lua scripts in tests/test_request_path_security.py
 respx>=0.20.0  # Mock httpx requests
 jinja2>=3.1.6  # renders the dunning templates in tests/test_dunning_autoescape.py (the worker is not wired)
 

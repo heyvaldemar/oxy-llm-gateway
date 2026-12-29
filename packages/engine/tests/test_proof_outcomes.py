@@ -4,6 +4,7 @@ The third used to be told as one of the other two: a proof that crashed wrote no
 reported as not seeing its bug, and a proof whose setup failed wrote `ok: False` and was counted
 as having caught it.
 """
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,8 @@ import summary  # noqa: E402
 
 FAILED = {"ok": False}
 HELD = {"ok": True}
-STOPPED = {"ok": False, "finished": False, "error": "AssertionError: registering the server failed: 500"}
+STOPPED = {"ok": False, "finished": False, "raised": "AssertionError", "at": "proof_mcp, line 7",
+           "error": "AssertionError: registering the server failed: the body of an answer"}
 
 
 @pytest.mark.parametrize("results, expected", [
@@ -77,10 +79,11 @@ def test_the_summary_and_the_status_page_say_did_not_finish():
     plants = {"mcp_call": {"proof": "mcp", "outcome": "unfinished", "caught": False},
               "dlp": {"proof": "dlp", "outcome": "caught", "caught": True}}
     rows = {row[0]: row for row in summary.rows(results, plants)}
-    assert rows["mcp"][2] == "did not finish: AssertionError: registering the server failed: 500"
+    assert rows["mcp"][2] == "did not finish: AssertionError in proof_mcp, line 7"
     assert rows["mcp"][4] == "unfinished" and rows["dlp"][4] is True
     checks, _measured = status.checks_and_measured(results, plants)
     assert checks[-1]["state"] == "FAIL"
+    assert not [c for c in checks if "body of an answer" in c["name"]]
     assert checks[-1]["name"].endswith("2 plants: 1 caught, 0 missed, 1 did not finish")
 
 
@@ -88,3 +91,29 @@ def test_a_missed_plant_is_not_hidden_behind_an_unfinished_one():
     plants = {"one": {"proof": "dlp", "outcome": "unfinished", "caught": False},
               "two": {"proof": "dlp", "outcome": "missed", "caught": False}}
     assert summary.rows({"dlp": {"ok": True}}, plants)[0][4] is False
+
+
+PLANTED = {
+    "an Oxy key": "oxy_live_0123456789abcdef",
+    "a session token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl",
+    "a token cut short": "eyJhbGciOiJIUzI1NiIsInR5",
+    "a bearer value": "abcdef.ghijkl",
+    "the service key of the stand": run_proofs.SERVICE,
+    "a sign-up password": "proof-0123456789-local",
+}
+
+
+@pytest.mark.parametrize("secret", PLANTED.values(), ids=PLANTED.keys())
+def test_no_key_reaches_the_error_or_the_traceback(monkeypatch, capsys, secret):
+    header = "Bearer " + secret
+
+    def quotes_it(results, tenants):
+        raise AssertionError("sign-up failed: " + header)
+
+    def runs_it(results, tenants):
+        raise subprocess.CalledProcessError(1, ["curl", "-H", header], stderr="x" * 600 + " refused " + header)
+
+    monkeypatch.setattr(run_proofs, "PROOFS", {"budget": quotes_it, "dlp": runs_it})
+    results = run_proofs.run(["budget", "dlp"])
+    said = capsys.readouterr().err + json.dumps(results)
+    assert secret not in said and "[redacted]" in said

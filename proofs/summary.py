@@ -130,7 +130,8 @@ def rows(r, plants):
         if caught is False and all(v.get("caught") or v.get("outcome") == "unfinished" for v in mine):
             caught = "unfinished"
         if not r[key].get("finished", True):
-            text = "did not finish: " + " ".join(r[key].get("error", "").split())[:300].replace("|", "/")
+            # what raised and where, both from the code: the error stays in the log and the artifact
+            text = "did not finish: %s in %s" % (r[key].get("raised", "an error"), r[key].get("at", "an unknown place"))
         out.append((key, name, text, ok, caught))
     return out
 

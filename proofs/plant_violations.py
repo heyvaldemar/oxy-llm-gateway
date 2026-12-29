@@ -88,6 +88,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import run_proofs  # for redact: the stderr of a run is printed and kept
+
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / "packages" / "engine"
 COMPOSE = shlex.split(os.getenv("OXY_COMPOSE", "docker compose -f docker-compose.yml -f proofs/docker-compose.proofs.yml"))
@@ -603,7 +605,7 @@ def run_proof(names, out):
     out.unlink(missing_ok=True)  # never an earlier run's results
     r = subprocess.run([sys.executable, str(ROOT / "proofs" / "run_proofs.py"), "--only", names, "--out", str(out)], cwd=ROOT,
                        capture_output=True, text=True)
-    return json.loads(out.read_text()) if out.exists() else {}, r.stderr
+    return json.loads(out.read_text()) if out.exists() else {}, run_proofs.redact(r.stderr)
 
 
 SAID = {"caught": "FAILED, as it must",

@@ -1555,9 +1555,10 @@ def proof_audit(results, tenants):
     results["audit"] = {"ok": got == expected and revoke["ok"] and limited["ok"], "requests_sent": expected,
                         "request_log_rows": got, "rate_limited": limited, "revoke_keeps_rows": revoke,
                         "per_proof": {t.label: t.sent for t in tenants}}
-    stopped = [s["error"] for s in (revoke, limited) if not s.get("finished", True)]
+    stopped = [s for s in (revoke, limited) if not s.get("finished", True)]
     if stopped:
-        results["audit"].update(ok=False, finished=False, error="; ".join(stopped))
+        results["audit"].update(ok=False, finished=False, raised=stopped[0]["raised"], at=stopped[0]["at"],
+                                error="; ".join(s["error"] for s in stopped))
 
 
 PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local": proof_local,
@@ -1568,14 +1569,33 @@ PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local":
 ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "mcpaccess", "approval", "toolanswers", "toollog", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
 
 
+KEY_SHAPES = re.compile(
+    r"eyJ[\w-]{10,}(?:\.[\w-]*){0,2}"             # a JSON web token, also one cut short
+    r"|oxy_[\w-]{8,}|sk-[\w-]{8,}|AIza[\w-]{20,}|gh[pousr]_\w{20,}"
+    r"|(?<=Bearer )[\w.-]+"
+    r"|proof(?:csrf)?-?[0-9a-f]{8,10}(?:-local)?"  # the passwords and CSRF tokens the proofs make up
+)
+
+
+def redact(text):
+    """`text` without the two keys of this stand and anything shaped like a key or a token.
+    Redact first, cut to length after: half a key matches nothing."""
+    for value in (ANON, SERVICE):
+        text = text.replace(value, "[redacted]")
+    return KEY_SHAPES.sub("[redacted]", text)
+
+
 def did_not_finish(e):
     """The result of a proof that raised. It reached no verdict: it shows neither that the claim
     holds nor that it does not. The traceback goes to stderr, where the run keeps it."""
-    traceback.print_exc()
+    sys.stderr.write(redact("".join(traceback.format_exception(e))))
+    here = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__]
     error = "%s: %s" % (type(e).__name__, e)
     if isinstance(e, subprocess.CalledProcessError) and e.stderr:
-        error += "; " + e.stderr.strip()[-500:]
-    return {"ok": False, "finished": False, "error": error}
+        error += "; " + redact(e.stderr.strip())[-500:]
+    return {"ok": False, "finished": False, "raised": type(e).__name__,
+            "at": "%s, line %d" % (here[-1].name, here[-1].lineno) if here else "an unknown place",
+            "error": redact(error)}
 
 
 def run(selected):

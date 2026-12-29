@@ -11,7 +11,7 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 - A request waits 1 hour; an approval has to be used within 10 minutes; a rejection holds for 1 hour; a session holds at most 20 waiting requests (429).
 - The tool call log has a row for a call that was sent or refused; the row of an approved call is written before it is sent and names who approved it. A session's view lists `approvals` and `tool_calls` apart.
 - A database trigger records every change of an approval requirement, also one made around the engine.
-- A new proof, `approval`, makes 17 proofs; 15 new planted violations make 57. 1025 offline engine tests.
+- A new proof, `approval`, makes 17 proofs; 15 new planted violations make 57. 1032 offline engine tests.
 - A planted violation now has three outcomes: caught, missed, or the proof did not finish. A proof that raises reaches no verdict, fails the run under that name with the end of its error output, and no longer stops the proofs after it. The public summary and the status page name only what raised and where; keys and tokens are removed from the error and the traceback the run keeps.
 
 ### Fixed
@@ -23,7 +23,8 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 - The top menu scrolls on a narrow desktop window, and Approvals is visible at 1200 px.
 - Send Invitation on the Team page and configuring SSO in Settings reach the engine, which refused both.
 - A browser that had asked the engine nothing yet no longer has its first change refused, such as creating a project.
-- A test fails if the dashboard sends a request that changes something past its request helper, apart from Delete Account in Settings.
+- A test fails if the dashboard sends a request that changes something past its request helper.
+- Delete Account works; before, it only showed an error. It deletes the profile and the organization with its projects, API keys, the provider keys in use and logs, and the prompts the account published; the deleted API keys stop working at once. The sign-in record stays, and Settings says so.
 - Text in dialogs, such as New Project, is readable: titles, labels and what you type were white on white.
 - The dialog that deletes an agent says what the logs keep of it.
 - The DLP document claims the one mode that exists (a finding blocks), and the landing page no longer says email addresses are detected.
@@ -33,6 +34,7 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 - Dashboard code that no page used: the tool marketplace and anomaly panels, the SSO login form, the install prompt, an image component, and the billing hook with its four server routes.
 
 ### Changed
+- Delete Account is refused with 409, and removes nothing, while the organization has other members or another organization holds records in the account's name, such as projects, keys, agents, invitations, or entries in its logs and approvals. The answer lists what holds it.
 - A call that needs approval names a running agent session (`agent_session_id`); without one it is refused with 403. A call whose parameters the secret scan flags, or larger than 64 KB, is refused and not queued.
 - Listing approval requests is for owners and admins; one request can also be read by the user who made the call.
 - What a refused server registration and a failed or refused tool call say names no address; the engine's log keeps it.

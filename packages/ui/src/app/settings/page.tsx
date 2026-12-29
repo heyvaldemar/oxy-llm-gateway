@@ -423,10 +423,7 @@ export default function SettingsPage() {
       }
       
       const token = await getSessionToken()
-      const res = await fetch(`${apiUrl}/management/onboard`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
+      const res = await authenticatedFetch(`${apiUrl}/management/onboard`, { method: 'DELETE' }, token)
       if (!res.ok) throw new Error(await handleApiError(res))
       
       toast.success('Account deleted. We\'re sorry to see you go.')
@@ -434,8 +431,11 @@ export default function SettingsPage() {
       await supabase.auth.signOut()
       router.push('/login')
     } catch (error: unknown) {
-      const errorMsg = safeErrorMessage(error)
-      toast.error(errorMsg)
+      // Shown as text, which React escapes: escaping it here as well would print the
+      // apostrophe in an organization's name as its HTML code. A refusal lists what holds
+      // the account, so it stays long enough to read.
+      const errorMsg = error instanceof Error ? error.message : safeErrorMessage(error)
+      toast.error(errorMsg, { duration: 20000 })
       setA11yStatus(`Error deleting account: ${errorMsg}`)
     }
   }
@@ -758,7 +758,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="font-medium text-sm text-slate-900">Delete Account</p>
-                            <p className="text-sm text-slate-500">Remove all projects, keys, and data.</p>
+                            <p className="text-sm text-slate-500">Delete your organization with its projects, keys and logs. Your sign-in stays.</p>
                         </div>
                         <Button 
                             variant="destructive" 
@@ -805,7 +805,8 @@ export default function SettingsPage() {
             <DialogTitle className="text-red-600">Delete Your Account Forever?</DialogTitle>
             <DialogDescription className="space-y-2">
                 <p>This action is <strong>permanent and cannot be undone</strong>.</p>
-                <p>All projects, logs, API keys, and data will be wiped immediately.</p>
+                <p>Your profile and your organization are deleted, with its projects, API keys, the provider keys in use and logs, and any prompts you published. Your sign-in stays: signing in again starts an empty account.</p>
+                <p>Nothing is deleted while your organization has other members, or while another organization holds records in your name.</p>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">

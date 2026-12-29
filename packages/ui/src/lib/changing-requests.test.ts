@@ -11,9 +11,6 @@ import { describe, expect, it } from 'vitest'
 
 const SRC = join(__dirname, '..')
 const HELPER = 'lib/api.ts'
-// Delete Account is refused by the engine as it stands; it moves to the helper with the change
-// to what the deletion removes.
-const PENDING = ['app/settings/page.tsx']
 const READS = ['GET', 'HEAD', 'OPTIONS']
 
 // The options have to say, where they are written, that the request only reads.
@@ -92,7 +89,7 @@ describe('requests that change something', () => {
     expect(files.length).toBeGreaterThan(50)
     const found = files
       .map((path) => [relative(SRC, path), path])
-      .filter(([name]) => name !== HELPER && !PENDING.includes(name))
+      .filter(([name]) => name !== HELPER)
       .flatMap(([name, path]) => pastTheHelper(readFileSync(path, 'utf8')).map((line) => `${name}:${line}`))
     expect(found).toEqual([])
   })

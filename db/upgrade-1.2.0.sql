@@ -2,9 +2,9 @@
 -- A database older than 1.1.8 runs the earlier db/upgrade-*.sql first. Run this as the database's owner:
 --   docker compose exec -T postgres psql -U postgres -d oxy -v ON_ERROR_STOP=1 < db/upgrade-1.2.0.sql
 -- It is one transaction. It adds columns to tool_approvals, three functions, two triggers, and
--- takes the browser roles' write access to the approvals table away. It changes no rows of yours,
--- and running it twice changes nothing more. Each marked block is the one in db/schema.sql
--- (tests/test_tool_approval.py keeps them equal).
+-- takes the browser roles' write access to the approvals table away. It also replaces the function
+-- behind Delete Account. It changes no rows of yours, and running it twice changes nothing more.
+-- Each marked block is the one in db/schema.sql (tests/test_tool_approval.py keeps them equal).
 
 BEGIN;
 
@@ -230,6 +230,138 @@ CREATE POLICY tool_approvals_select_org ON tool_approvals FOR SELECT USING (
 REVOKE ALL ON TABLE tool_approvals FROM anon, authenticated;
 GRANT SELECT ON TABLE tool_approvals TO authenticated;
 -- <<< tool approvals: grants
+
+-- "Delete Account" failed for every user: the function named columns the tables do not have.
+-- >>> offboarding
+CREATE OR REPLACE FUNCTION fn_offboard_user(p_user_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, extensions, temp
+AS $$
+DECLARE
+    v_held JSONB;
+    v_deleted_orgs INTEGER := 0;
+    v_deleted_projects INTEGER := 0;
+    v_deleted_keys INTEGER := 0;
+BEGIN
+    -- 1. Lock the profile and the organizations it owns. A new row that points at either
+    -- waits for this transaction, so nothing appears between the check and the deletion.
+    PERFORM 1 FROM profiles WHERE id = p_user_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('success', false, 'error', 'User not found');
+    END IF;
+    PERFORM 1 FROM organizations WHERE owner_user_id = p_user_id FOR UPDATE;
+
+    -- 2. Refuse, before anything is deleted, while the deletion would reach someone else:
+    -- members of an organization this account owns, or anything that names this account
+    -- in an organization it does not own. Membership alone holds nothing.
+    WITH mine AS (
+        SELECT id FROM organizations WHERE owner_user_id = p_user_id
+    ), named(what, organization_id) AS (
+        SELECT 'projects', organization_id FROM projects WHERE user_id = p_user_id
+        UNION ALL
+        SELECT 'API keys', p.organization_id FROM api_keys k
+            JOIN projects p ON p.id = k.project_id WHERE k.created_by = p_user_id
+        UNION ALL
+        SELECT 'provider keys', organization_id FROM providers WHERE user_id = p_user_id
+        UNION ALL
+        SELECT 'request log entries', organization_id FROM request_logs WHERE user_id = p_user_id
+        UNION ALL
+        SELECT 'audit log entries', organization_id FROM audit_log WHERE user_id = p_user_id
+        UNION ALL
+        SELECT 'tool approvals', organization_id FROM tool_approvals
+            WHERE p_user_id IN (requested_by, approved_by)
+        UNION ALL
+        SELECT 'tool call log entries', organization_id FROM tool_call_logs WHERE approved_by = p_user_id
+        UNION ALL
+        SELECT 'stopped agent sessions', organization_id FROM agent_sessions WHERE kill_requested_by = p_user_id
+        UNION ALL
+        SELECT 'SSO log entries', organization_id FROM sso_audit_log
+            WHERE p_user_id IN (actor_user_id, affected_user_id)
+        -- These rows would stay, and lose the record of who did it.
+        UNION ALL
+        SELECT 'agents', organization_id FROM agents WHERE created_by = p_user_id
+        UNION ALL
+        SELECT 'tool servers', organization_id FROM mcp_servers WHERE registered_by = p_user_id
+        UNION ALL
+        SELECT 'tools', organization_id FROM tools WHERE author_user_id = p_user_id
+        UNION ALL
+        SELECT 'anomaly alerts', organization_id FROM anomaly_alerts
+            WHERE p_user_id IN (acknowledged_by, resolved_by)
+        UNION ALL
+        SELECT 'invitations', organization_id FROM organization_members WHERE invited_by = p_user_id
+        UNION ALL
+        SELECT 'SSO settings', id FROM organizations WHERE sso_configured_by = p_user_id
+    ), held AS (
+        SELECT what, organization_id FROM named
+            WHERE organization_id IS NOT NULL AND organization_id NOT IN (SELECT id FROM mine)
+        UNION ALL
+        SELECT 'other members', organization_id FROM organization_members
+            WHERE organization_id IN (SELECT id FROM mine) AND user_id <> p_user_id
+    )
+    SELECT jsonb_agg(jsonb_build_object('what', h.what, 'organization', o.name, 'count', h.n)
+                     ORDER BY o.name, h.what)
+    INTO v_held
+    FROM (SELECT what, organization_id, count(*) AS n FROM held GROUP BY what, organization_id) h
+    JOIN organizations o ON o.id = h.organization_id;
+
+    IF v_held IS NOT NULL THEN
+        RETURN jsonb_build_object('success', false, 'error', 'held', 'held', v_held);
+    END IF;
+
+    -- Count what is deleted, for the answer.
+    SELECT COUNT(*) INTO v_deleted_orgs FROM organizations WHERE owner_user_id = p_user_id;
+    SELECT COUNT(*) INTO v_deleted_projects FROM projects WHERE user_id = p_user_id;
+    SELECT COUNT(*) INTO v_deleted_keys FROM api_keys WHERE created_by = p_user_id;
+
+    -- 3. No audit row is written here: audit_log's rows go with the profile, so the
+    -- record of the deletion is the engine's log line.
+
+    -- 4. Delete the provider keys stored in the vault. A provider row only points at its
+    -- secret, so nothing removes the secret when the row goes.
+    DELETE FROM vault.secrets s USING providers p
+    WHERE (p.user_id = p_user_id
+           OR p.organization_id IN (SELECT id FROM organizations WHERE owner_user_id = p_user_id))
+      AND (s.id = p.key_secret_id OR s.name LIKE '%' || p.key_secret_id::text);
+
+    -- 5. Delete organization memberships (user is member of)
+    DELETE FROM organization_members WHERE user_id = p_user_id;
+    
+    -- 6. Delete organizations owned by user (CASCADE handles projects, keys, etc.)
+    DELETE FROM organizations WHERE owner_user_id = p_user_id;
+    
+    -- 7. Delete user's direct projects (not via org)
+    DELETE FROM projects WHERE user_id = p_user_id;
+    
+    -- 8. Delete user's direct API keys
+    DELETE FROM api_keys WHERE created_by = p_user_id;
+
+    -- Rows kept against the sign-in record, not the profile: no cascade reaches them.
+    DELETE FROM user_achievements WHERE user_id = p_user_id;
+    DELETE FROM email_logs WHERE user_id = p_user_id;
+
+    -- 9. Delete user profile (must be last due to foreign keys)
+    DELETE FROM profiles WHERE id = p_user_id;
+
+    -- 10. The sign-in record in auth.users stays, and the settings page says so.
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'deleted', jsonb_build_object(
+            'organizations', v_deleted_orgs,
+            'projects', v_deleted_projects,
+            'api_keys', v_deleted_keys
+        ),
+        'completed_at', now()
+    );
+END;
+$$;
+
+-- Only the engine calls it, for the signed-in user it has checked.
+REVOKE ALL ON FUNCTION fn_offboard_user(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION fn_offboard_user(UUID) TO service_role;
+-- <<< offboarding
 
 INSERT INTO schema_migrations (version, description)
 VALUES (107, 'Tool approvals: a person approves one exact call, and it runs once')

@@ -270,6 +270,80 @@ jobs:
           [ "$lines" = 1 ] || { echo "FAIL: postgresql.auto.conf holds $lines app.vault_key lines"; exit 1; }
           echo "app.vault_key is the configured key after the first boot and after a restart, set once in postgresql.auto.conf"
 
+      - name: Delete Account removes a user and what the account owns
+        run: |
+          out="$(docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -q -v ON_ERROR_STOP=1' <<'SQL'
+          BEGIN;
+          SELECT count(*) AS secrets FROM vault.secrets \gset
+          INSERT INTO auth.users (id, email) VALUES ('0ff0ff0f-0000-4000-8000-000000000001', 'offboard@ci.example');
+          SELECT fn_onboard_user('{"p_user_id": "0ff0ff0f-0000-4000-8000-000000000001", "p_full_name": "Offboard Check", "p_email": "offboard@ci.example", "p_openai_key": "not-a-real-key"}'::jsonb) ->> 'success';
+          SELECT count(*) - :secrets FROM vault.secrets;
+          SELECT fn_offboard_user('0ff0ff0f-0000-4000-8000-000000000001') ->> 'success';
+          SELECT concat_ws(' ',
+              (SELECT count(*) FROM profiles WHERE id = '0ff0ff0f-0000-4000-8000-000000000001'),
+              (SELECT count(*) FROM organizations WHERE owner_user_id = '0ff0ff0f-0000-4000-8000-000000000001'),
+              (SELECT count(*) FROM api_keys WHERE created_by = '0ff0ff0f-0000-4000-8000-000000000001'),
+              (SELECT count(*) - :secrets FROM vault.secrets));
+          ROLLBACK;
+          SQL
+          )"
+          [ "$out" = "$(printf 'true\n1\ntrue\n0 0 0 0')" ] || { echo "FAIL: onboarding, its stored key, offboarding and what is left answered: $out"; exit 1; }
+          echo "an onboarded user was offboarded: no profile, organization, API key or stored provider key is left"
+
+      - name: Delete Account is refused while it would reach someone else
+        run: |
+          out="$(docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -q -v ON_ERROR_STOP=1' <<'SQL'
+          BEGIN;
+          \set a '''0ff0ff0f-0000-4000-8000-00000000000a'''
+          \set b '''0ff0ff0f-0000-4000-8000-00000000000b'''
+          INSERT INTO auth.users (id, email) VALUES (:a, 'owner@ci.example'), (:b, 'member@ci.example');
+          SELECT fn_onboard_user(jsonb_build_object('p_user_id', :a, 'p_full_name', 'Owner Check', 'p_email', 'owner@ci.example')) ->> 'success';
+          SELECT fn_onboard_user(jsonb_build_object('p_user_id', :b, 'p_full_name', 'Member Check', 'p_email', 'member@ci.example')) ->> 'success';
+          -- b joins the organization of a and leaves one log row there, and nothing else.
+          SELECT id AS org FROM organizations WHERE owner_user_id = :a \gset
+          INSERT INTO organization_members (organization_id, user_id, role) VALUES (:'org', :b, 'developer');
+          INSERT INTO audit_log (organization_id, user_id, event_type, action) VALUES (:'org', :b, 'ci', 'ci');
+          SELECT concat_ws(' ', r ->> 'success', r ->> 'error', (SELECT string_agg(h ->> 'what', ',') FROM jsonb_array_elements(r -> 'held') h))
+          FROM fn_offboard_user(:b) r;
+          SELECT concat_ws(' ',
+              (SELECT count(*) FROM profiles WHERE id = :b),
+              (SELECT count(*) FROM organizations WHERE owner_user_id = :b),
+              (SELECT count(*) FROM audit_log WHERE user_id = :b AND organization_id = :'org'),
+              (SELECT count(*) FROM api_keys WHERE created_by = :b));
+          SELECT concat_ws(' ', r ->> 'success', r ->> 'error', (SELECT string_agg(h ->> 'what', ',') FROM jsonb_array_elements(r -> 'held') h))
+          FROM fn_offboard_user(:a) r;
+          SELECT concat_ws(' ',
+              (SELECT count(*) FROM profiles WHERE id = :a),
+              (SELECT count(*) FROM organizations WHERE owner_user_id = :a),
+              (SELECT count(*) FROM organization_members WHERE organization_id = :'org'),
+              (SELECT count(*) FROM api_keys WHERE created_by = :a));
+          -- A row that would stay and only lose the name holds the account as well.
+          DELETE FROM audit_log WHERE user_id = :b AND organization_id = :'org';
+          UPDATE organization_members SET invited_by = :b WHERE organization_id = :'org' AND user_id = :a;
+          SELECT concat_ws(' ', r ->> 'success', r ->> 'error', (SELECT string_agg(h ->> 'what', ',') FROM jsonb_array_elements(r -> 'held') h))
+          FROM fn_offboard_user(:b) r;
+          UPDATE organization_members SET invited_by = NULL WHERE organization_id = :'org' AND user_id = :a;
+          -- Membership alone holds nothing; then the owner is alone and can go too.
+          SELECT fn_offboard_user(:b) ->> 'success';
+          SELECT concat_ws(' ',
+              (SELECT count(*) FROM profiles WHERE id = :b),
+              (SELECT count(*) FROM organizations WHERE owner_user_id = :b),
+              (SELECT count(*) FROM organization_members WHERE organization_id = :'org'));
+          INSERT INTO user_achievements (user_id, achievement_type) SELECT :a, id FROM achievement_types LIMIT 1;
+          SELECT fn_offboard_user(:a) ->> 'success';
+          SELECT concat_ws(' ',
+              (SELECT count(*) FROM profiles WHERE id = :a),
+              (SELECT count(*) FROM organizations WHERE owner_user_id = :a),
+              (SELECT count(*) FROM user_achievements WHERE user_id = :a),
+              (SELECT count(*) FROM auth.users WHERE id = :a));
+          SELECT has_function_privilege('authenticated', 'fn_offboard_user(uuid)', 'EXECUTE');
+          ROLLBACK;
+          SQL
+          )"
+          want="$(printf '%s\n' true true 'false held audit log entries' '1 1 1 1' 'false held other members' '1 1 2 1' 'false held invitations' true '0 0 1' true '0 0 0 1' f)"
+          [ "$out" = "$want" ] || { echo "FAIL: the refusals, what they left and the deletions that followed answered: $out"; exit 1; }
+          echo "refused with every row in place for a member named in another organization's log and for an owner with members; deleted once nothing held them"
+
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200

@@ -22,7 +22,13 @@ from slowapi.util import get_remote_address
 
 # Import shared resources and dependencies
 from core import resources, log, SUPABASE_URL, RATE_LIMIT_MANAGEMENT_PER_MINUTE
-from dependencies import db_error_log_fields, get_current_user_id, get_supabase_headers, require_org_admin
+from dependencies import (
+    db_error_log_fields,
+    forget_cached_api_key,
+    get_current_user_id,
+    get_supabase_headers,
+    require_org_admin,
+)
 from security_utils import database_error_detail, log_error_safe
 
 # ============================================================================
@@ -599,19 +605,52 @@ async def export_user_data(
     )
 
 
+async def _keys_going_with_the_account(user_id: str) -> list[dict]:
+    """The gateway keys that deleting this account removes: those it created, and those of the
+    projects it created or whose organization it owns. Read while the rows are still there."""
+
+    async def rows(table: str, params: dict) -> list[dict]:
+        res = await resources.http_client.get(
+            f"{SUPABASE_URL}/rest/v1/{table}", params=params, headers=get_supabase_headers(), timeout=10.0
+        )
+        res.raise_for_status()
+        return res.json()
+
+    def mine_or_of(mine: str, column: str, parents: list[dict]) -> str:
+        listed = ",".join(row["id"] for row in parents)
+        return f"({mine}.eq.{user_id},{column}.in.({listed}))" if listed else f"({mine}.eq.{user_id})"
+
+    orgs = await rows("organizations", {"select": "id", "owner_user_id": f"eq.{user_id}"})
+    projects = await rows("projects", {"select": "id", "or": mine_or_of("user_id", "organization_id", orgs)})
+    return await rows(
+        "api_keys", {"select": "key_hash,project_id", "or": mine_or_of("created_by", "project_id", projects)}
+    )
+
+
+def _why_the_account_stays(held: list[dict]) -> str:
+    """The sentence a person reads when the deletion is refused."""
+    listed = "; ".join(f"{row['what']} in {row['organization']}: {row['count']}" for row in held)
+    return (
+        "This account was not deleted, and nothing was removed. Deleting it would also remove or "
+        f"rewrite what others rely on. It is held by: {listed}."
+    )
+
+
 @router.delete("/onboard")
 @limiter.limit(f"{RATE_LIMIT_MANAGEMENT_PER_MINUTE}/minute")
 async def offboard_user(
-    request: Request, 
+    request: Request,
     user_id: str = Depends(get_current_user_id)
 ):
     """
-    Offboard user (cleanup all data).
-    
-    CRITICAL: This is a destructive operation. Use with caution.
+    Delete the account and what belongs to it alone.
+
+    Answers 409, with what holds it, when the account owns an organization with other
+    members or is named on anything in an organization it does not own. The database
+    checks that in the transaction that deletes, so a refusal removes nothing.
     """
     try:
-        await clear_user_cache(user_id)
+        keys = await _keys_going_with_the_account(user_id)
         res = await resources.http_client.post(
             f"{SUPABASE_URL}/rest/v1/rpc/fn_offboard_user",
             headers=get_supabase_headers(),
@@ -619,11 +658,29 @@ async def offboard_user(
             timeout=30.0
         )
         res.raise_for_status()
+        answer = res.json()
     except Exception as e:
         log.error("offboard_failed", user_id=user_id, error=str(e), exc_info=True)
         raise HTTPException(status_code=500, detail="Offboarding failed")
-    
+
+    if not answer.get("success"):
+        held = answer.get("held")
+        if not held:
+            raise HTTPException(status_code=404, detail="User not found")
+        log.info("offboard_refused", user_id=user_id, held=sorted({row["what"] for row in held}))
+        raise HTTPException(status_code=409, detail=_why_the_account_stays(held))
+
     log.info("user_offboarded", user_id=user_id)
+    # A key's cached record goes too, or it keeps working until the cache expires.
+    try:
+        for key in keys:
+            await forget_cached_api_key(key["key_hash"], key["project_id"])
+    except Exception as e:
+        log.error("offboard_cache_clear_failed", user_id=user_id, error=str(e)[:200])
+        return {
+            "status": "offboarded",
+            "warning": "Cached API keys could not be cleared. They stop working within five minutes.",
+        }
     return {"status": "offboarded"}
 
 

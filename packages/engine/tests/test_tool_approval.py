@@ -414,6 +414,12 @@ def test_the_upgrade_script_is_the_schema(name):
     assert block(upgrade, name) == block(schema, name)
 
 
+def test_the_upgrade_script_replaces_the_offboarding_function_with_the_schemas():
+    schema, upgrade = ((DB / name).read_text(encoding="utf-8") for name in ("schema.sql", "upgrade-1.2.0.sql"))
+    body = lambda sql: sql[sql.index("-- >>> offboarding\n") : sql.index("-- <<< offboarding\n")]  # noqa: E731
+    assert body(upgrade) == body(schema)
+
+
 def test_no_browser_role_writes_the_approvals():
     schema = (DB / "schema.sql").read_text(encoding="utf-8")
     catch_all = schema.index("GRANT ALL ON ALL TABLES IN SCHEMA public")

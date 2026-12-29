@@ -1233,6 +1233,10 @@ def proof_approval(results, tenants):
     # No person has said yes.
     held("no_session", 403, call("orders", None))
     first = held("not_yet_approved", 202, call("orders", session))
+    if not first and refused["not_yet_approved"]["reached_tool"]:
+        # it was not held at all: that is the verdict, and nothing below can be asked without a request
+        results["approval"] = {"ok": False, "held_calls": refused}
+        return
     assert first, "a held call came back without an approval id"
     same_request = held("asked_again", 202, call("orders", session)) == first
 

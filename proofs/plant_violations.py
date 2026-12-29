@@ -8,6 +8,12 @@ database, runs that proof and requires it to FAIL, then restores everything.
 A proof that still holds with its violation planted proves nothing, and this
 script exits non-zero.
 
+A plant has one of three outcomes. CAUGHT: the proof ran to its verdict and
+failed. MISSED: it held. UNFINISHED: it raised before its verdict, so nothing is
+shown either way; the script exits non-zero and prints the end of the proof's
+stderr. A plant whose bug is meant to stop a proof at one step says so, with
+"stops_at" and a part of that step's error.
+
   budget        reservation becomes read, wait, write (not atomic)
   budget_ledger the old ledger: the budget worker moves the spend counter out of
                 Redis each cycle and a missing counter reads as zero
@@ -71,6 +77,8 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+import run_proofs  # for redact: the stderr of a run is printed and kept
 
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / "packages" / "engine"
@@ -533,9 +541,30 @@ def recreate_postgrest(overlay=None):
 
 
 def run_proof(names, out):
+    """The results the proofs wrote, and their stderr."""
+    out.unlink(missing_ok=True)  # never an earlier run's results
     r = subprocess.run([sys.executable, str(ROOT / "proofs" / "run_proofs.py"), "--only", names, "--out", str(out)], cwd=ROOT,
                        capture_output=True, text=True)
-    return r.returncode, json.loads(out.read_text()) if out.exists() else {}
+    return json.loads(out.read_text()) if out.exists() else {}, run_proofs.redact(r.stderr)
+
+
+SAID = {"caught": "FAILED, as it must",
+        "missed": "STILL HOLDS: the proof cannot see this bug",
+        "unfinished": "DID NOT FINISH: nothing is shown either way"}
+
+
+def outcome(plant, results):
+    """What the proofs' results say about one plant: "caught", "missed" or "unfinished".
+
+    A proof that did not finish gives no verdict, and one that runs beside the named proof
+    (as dlp does before audit) can turn it red for a reason that is not the plant."""
+    result = results.get(plant["proof"])
+    if result is None:
+        return "unfinished"
+    stopped = [r["error"] for r in results.values() if not r.get("finished", True)]
+    if stopped and not (plant.get("stops_at") and all(plant["stops_at"] in e for e in stopped)):
+        return "unfinished"
+    return "missed" if result["ok"] else "caught"
 
 
 def main():
@@ -543,7 +572,7 @@ def main():
     ap.add_argument("--only", default=",".join(PLANTS))
     ap.add_argument("--out", default=str(ROOT / "proofs" / "plants.json"))
     args = ap.parse_args()
-    report, failed_to_fail = {}, []
+    report = {}
     for name in [s.strip() for s in args.only.split(",") if s.strip()]:
         plant = PLANTS[name]
         services = plant.get("restart", ["engine"])
@@ -563,13 +592,16 @@ def main():
             if plant["edits"]:
                 restart(services)
             out = ROOT / "proofs" / ("plant-%s.json" % name)
-            code, results = run_proof(plant["run"], out)
+            results, stderr = run_proof(plant["run"], out)
             proof = plant["proof"]
-            caught = code != 0 and not results.get(proof, {}).get("ok", True)
-            report[name] = {"proof": proof, "caught": caught, "proof_result": results.get(proof)}
-            print("%-13s planted -> proof %-10s %s" % (name, proof, "FAILED, as it must" if caught else "STILL HOLDS: the proof cannot see this bug"))
-            if not caught:
-                failed_to_fail.append(name)
+            what = outcome(plant, results)
+            report[name] = {"proof": proof, "outcome": what, "caught": what == "caught", "proof_result": results.get(proof)}
+            print("%-13s planted -> proof %-10s %s" % (name, proof, SAID[what]), flush=True)
+            if what == "unfinished":
+                report[name]["stderr"] = stderr[-3000:]
+                errors = [r["error"] for r in results.values() if not r.get("finished", True)]
+                print("\n".join(errors or ["no results were written"]))
+                print(stderr[-3000:], flush=True)
         finally:
             if plant.get("sql"):
                 psql(plant["sql"][1])
@@ -580,7 +612,9 @@ def main():
             if plant.get("overlay"):
                 recreate_postgrest()
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
-    sys.exit(1 if failed_to_fail else 0)
+    counts = {what: sum(1 for r in report.values() if r["outcome"] == what) for what in SAID}
+    print("%d planted: %d caught, %d missed, %d did not finish" % (len(report), counts["caught"], counts["missed"], counts["unfinished"]))
+    sys.exit(0 if counts["caught"] == len(report) else 1)
 
 
 if __name__ == "__main__":

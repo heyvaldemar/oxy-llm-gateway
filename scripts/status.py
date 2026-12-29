@@ -92,9 +92,11 @@ def checks_and_measured(results, plants):
         checks.append({"state": "PASS" if holds else "FAIL", "name": f"{claim}: {text}"})
     if plants:
         caught = sum(1 for p in plants.values() if p.get("caught"))
+        stopped = sum(1 for p in plants.values() if p.get("outcome") == "unfinished")
         checks.append({"state": "PASS" if caught == len(plants) else "FAIL",
                        "name": f"every proof shown its planted violation (proofs/plant_violations.py): "
-                               f"{len(plants)} plants: {caught} caught, {len(plants) - caught} missed"})
+                               f"{len(plants)} plants: {caught} caught, {len(plants) - caught - stopped} missed"
+                               + (f", {stopped} did not finish" if stopped else "")})
     b, d, k = results.get("budget") or {}, results.get("dlp") or {}, results.get("kill") or {}
     if b:
         measured.append(f"budget overspend: ${b.get('overspend_usd')} ({b.get('requests')} requests, "

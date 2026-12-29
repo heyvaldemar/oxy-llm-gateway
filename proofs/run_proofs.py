@@ -88,6 +88,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 import uuid
@@ -1579,8 +1580,8 @@ def proof_audit(results, tenants):
     def step(fn):
         try:
             return fn(tenants)
-        except AssertionError as e:
-            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return did_not_finish(e)
     revoke = step(audit_revoke)
     limited = step(audit_rate_limited)
     streams = step(audit_interrupted_streams)
@@ -1601,6 +1602,10 @@ def proof_audit(results, tenants):
                         "request_log_rows": got, "rate_limited": limited, "interrupted_streams": streams, "minute_limited": minute,
                         "revoke_keeps_rows": revoke,
                         "per_proof": {t.label: t.sent for t in tenants}}
+    stopped = [s for s in (revoke, limited) if not s.get("finished", True)]
+    if stopped:
+        results["audit"].update(ok=False, finished=False, raised=stopped[0]["raised"], at=stopped[0]["at"],
+                                error="; ".join(s["error"] for s in stopped))
 
 
 PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local": proof_local,
@@ -1610,26 +1615,58 @@ PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local":
 ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "mcpaccess", "toolanswers", "toollog", "cachemode", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
 
 
+KEY_SHAPES = re.compile(
+    r"eyJ[\w-]{10,}(?:\.[\w-]*){0,2}"             # a JSON web token, also one cut short
+    r"|oxy_[\w-]{8,}|sk-[\w-]{8,}|AIza[\w-]{20,}|gh[pousr]_\w{20,}"
+    r"|(?<=Bearer )[\w.-]+"
+    r"|proof(?:csrf)?-?[0-9a-f]{8,10}(?:-local)?"  # the passwords and CSRF tokens the proofs make up
+)
+
+
+def redact(text):
+    """`text` without the two keys of this stand and anything shaped like a key or a token.
+    Redact first, cut to length after: half a key matches nothing."""
+    for value in (ANON, SERVICE):
+        text = text.replace(value, "[redacted]")
+    return KEY_SHAPES.sub("[redacted]", text)
+
+
+def did_not_finish(e):
+    """The result of a proof that raised. It reached no verdict: it shows neither that the claim
+    holds nor that it does not. The traceback goes to stderr, where the run keeps it."""
+    sys.stderr.write(redact("".join(traceback.format_exception(e))))
+    here = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__]
+    error = "%s: %s" % (type(e).__name__, e)
+    if isinstance(e, subprocess.CalledProcessError) and e.stderr:
+        error += "; " + redact(e.stderr.strip())[-500:]
+    return {"ok": False, "finished": False, "raised": type(e).__name__,
+            "at": "%s, line %d" % (here[-1].name, here[-1].lineno) if here else "an unknown place",
+            "error": redact(error)}
+
+
+def run(selected):
+    """Each selected proof's result, in order. "audit" counts what the others sent, so it is
+    last in ORDER. A proof that raises does not stop the ones after it."""
+    results, tenants = {}, []
+    for name in selected:
+        try:
+            (proof_audit if name == "audit" else PROOFS[name])(results, tenants)
+        except Exception as e:
+            results[name] = did_not_finish(e)
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", default=",".join(ORDER))
     ap.add_argument("--out", default=str(ROOT / "proofs" / "results.json"))
     args = ap.parse_args()
     wanted = {s.strip() for s in args.only.split(",") if s.strip()}
-    selected = [n for n in ORDER if n in wanted]
-    results, tenants = {}, []
-    for name in selected:
-        if name == "audit":
-            continue
-        try:
-            PROOFS[name](results, tenants)
-        except AssertionError as e:
-            results[name] = {"ok": False, "error": str(e)}
-    if "audit" in selected:
-        proof_audit(results, tenants)
+    results = run([n for n in ORDER if n in wanted])
     Path(args.out).write_text(json.dumps(results, indent=2) + "\n")
     for name, r in results.items():
-        print("%-6s %s  %s" % (name, "HOLDS" if r["ok"] else "FAILS", json.dumps({k: v for k, v in r.items() if k not in ("ok", "per_type")})))
+        verdict = "HOLDS" if r["ok"] else "FAILS" if r.get("finished", True) else "DID NOT FINISH"
+        print("%-6s %s  %s" % (name, verdict, json.dumps({k: v for k, v in r.items() if k not in ("ok", "finished", "per_type")})))
     sys.exit(0 if results and all(r["ok"] for r in results.values()) else 1)
 
 

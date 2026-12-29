@@ -14,7 +14,8 @@ def load(name):
 
 
 def rows(r, plants):
-    """(proof, claim, measured, holds, planted violation caught: True/False/None) per proof in results.json."""
+    """(proof, claim, measured, holds, planted violation caught: True/False/"unfinished"/None) per proof in
+    results.json. A proof that raised has no measurement: its row says where it stopped."""
     rows = []
     if "budget" in r:
         b = r["budget"]
@@ -130,7 +131,13 @@ def rows(r, plants):
     out = []
     for key, name, text, ok in rows:
         mine = [v for v in plants.values() if v.get("proof") == key]
-        out.append((key, name, text, ok, None if not mine else all(v.get("caught") for v in mine)))
+        caught = None if not mine else all(v.get("caught") for v in mine)
+        if caught is False and all(v.get("caught") or v.get("outcome") == "unfinished" for v in mine):
+            caught = "unfinished"
+        if not r[key].get("finished", True):
+            # what raised and where, both from the code: the error stays in the log and the artifact
+            text = "did not finish: %s in %s" % (r[key].get("raised", "an error"), r[key].get("at", "an unknown place"))
+        out.append((key, name, text, ok, caught))
     return out
 
 
@@ -138,9 +145,11 @@ def main():
     print("### Proofs\n")
     print("| Claim | Measured | Holds | Planted violation caught |")
     print("|---|---|---|---|")
-    for key, name, text, ok, caught in rows(load("results.json"), load("plants.json")):
-        print("| %s | %s | %s | %s |" % (name, text, "yes" if ok else "**no**",
-                                          "yes" if caught else ("**no**" if caught is False else "not run")))
+    results = load("results.json")
+    said = {True: "yes", False: "**no**", None: "not run", "unfinished": "**did not finish**"}
+    for key, name, text, ok, caught in rows(results, load("plants.json")):
+        holds = "yes" if ok else "**no**" if results[key].get("finished", True) else "**no verdict**"
+        print("| %s | %s | %s | %s |" % (name, text, holds, said[caught]))
 
 
 if __name__ == "__main__":

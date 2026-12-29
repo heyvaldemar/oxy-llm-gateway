@@ -202,7 +202,7 @@ Oxy speaks the OpenAI API on both sides, so an inference gateway like the second
 | No key is stored in the clear | 17 tenants' keys checked against every name and value of 74 Redis keys: 0 found. One provider secret stored twice in the bundled vault: 2 different ciphertexts; one changed byte: refused |
 | Every request is audited | 1,162 requests sent with a valid key by the proofs above, 1,162 `request_logs` rows, refusals and the 9 requests the provider failed included, 5 of them refused by the burst limit (429). A key revoked in the dashboard kept all 4 of its rows; `request_logs.api_key_id` is `ON DELETE SET NULL` |
 
-`proofs/plant_violations.py` then plants, one at a time, the bug each proof exists for (a non-atomic reservation, the old spend ledger that reset every minute, DLP switched off, the email and JWT patterns made quadratic again, the kill state ignored, another tenant's ids accepted, a revoked key left in the cache, fail-open checks when Redis is down, the database functions and an open policy re-granted to the browser roles, the cache named by the raw key, audit writes dropped, a dashboard revoke that deletes the key and cascades its audit rows, a burst-limited request left without its row, a killed session's row that forgets who killed it and why, a local model that needs a provider key again, a provider failure whose row and refund are queued where the error drops them, a local model's price ignored, the Gemini adapter's key a setting of the whole process again (two organizations' requests cross), every address counted as public for an MCP server, a tool call that trusts the stored URL, any member changing a tool's permissions, any public tool found by name, a browser role publishing a tool, a tool call that does not look at its agent session or at its server's settings, a paused agent or organization whose tool calls still go out, the kill switch's reading of a session id weakened, the vault's old AES-CBC with one all-zero IV, a tool call's arguments written to its log, a tool's answer or a key in it returned uncleaned, a call that needs a person sent without one, decided by the wrong one or released twice), requires that proof to fail, and restores the code. CI runs both on every push and daily (job **Proofs, each shown its planted violation**) and keeps the JSON; the branch `status` keeps the last 30 days.
+`proofs/plant_violations.py` then plants, one at a time, the bug each proof exists for (a non-atomic reservation, the old spend ledger that reset every minute, DLP switched off, the email and JWT patterns made quadratic again, the kill state ignored, another tenant's ids accepted, a revoked key left in the cache, fail-open checks when Redis is down, the database functions and an open policy re-granted to the browser roles, the cache named by the raw key, audit writes dropped, a dashboard revoke that deletes the key and cascades its audit rows, a burst-limited request left without its row, a killed session's row that forgets who killed it and why, a local model that needs a provider key again, a provider failure whose row and refund are queued where the error drops them, a local model's price ignored, the Gemini adapter's key a setting of the whole process again (two organizations' requests cross), every address counted as public for an MCP server, a tool call that trusts the stored URL, any member changing a tool's permissions, any public tool found by name, a browser role publishing a tool, a tool call that does not look at its agent session or at its server's settings, a paused agent or organization whose tool calls still go out, the kill switch's reading of a session id weakened, the vault's old AES-CBC with one all-zero IV, a tool call's arguments written to its log, a tool's answer or a key in it returned uncleaned, a call that needs a person sent without one, decided by the wrong one or released twice), requires that proof to fail, and restores the code. A proof that raises before its verdict is reported as not finished, with the end of its error output: it counts neither as catching the bug nor as missing it, and the run fails. CI runs both on every push and daily (job **Proofs, each shown its planted violation**) and keeps the JSON; the branch `status` keeps the last 30 days.
 
 ```bash
 docker compose -f docker-compose.yml -f proofs/docker-compose.proofs.yml up -d --build --wait
@@ -228,7 +228,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (1003 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (1016 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -253,7 +253,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 1003 offline unit tests, about ten seconds
+make test-core          # 1016 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

@@ -1462,10 +1462,10 @@ END;
 $$;
 
 -- ============================================================================
--- GDPR User Offboarding (Right to Erasure - Article 17)
+-- Account deletion
 -- ============================================================================
--- Deletes the account's rows and the provider keys it stored in the vault. CASCADE
--- handles most of the rows. The sign-in record in auth.users stays.
+-- Deletes the account's rows and the keys its providers use, or refuses while others
+-- rely on the account. CASCADE handles most rows. The sign-in record in auth.users stays.
 -- 
 -- IMPORTANT: This is called via RPC from /management/offboard endpoint
 -- ============================================================================

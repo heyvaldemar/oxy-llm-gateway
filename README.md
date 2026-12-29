@@ -219,7 +219,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - **The vault shim uses pgcrypto's OpenPGP symmetric encryption with a configurable key** (AES-256, a fresh salt and IV per secret, a changed ciphertext fails to decrypt). It is not an AEAD construction and is weaker than Supabase's pgsodium-backed Vault. Review `db/supabase-compat.sql` before storing real provider keys in it.
 - **Email auto-confirm is on by default** so signups work without SMTP. Disable `GOTRUE_MAILER_AUTOCONFIRM` and configure SMTP for any deployment that handles real users.
 - **A budget is the project's total spend**, not a monthly allowance: nothing resets it. The Redis counter is the ledger; the budget worker copies it to `projects.current_spend` every 60 s, and if Redis loses the counter it resumes from that copy, so at most the last minute's spend can be spent again.
-- **Not wired in this release.** These have code or schema in the repository but do not work end to end, and the dashboard does not offer them: accepting team invitations (`/management/team/invite/accept` answers 501; an operator adds members in `organization_members`); SSO sign-in (`/auth/sso/callback` answers 501, three database functions are missing); exporting a user's data (`/management/export-data` answers 501, its database function is missing); delivery to registered webhooks, and Slack, Discord and Zapier alerts other than the budget's; cost-spike auto-suspend (the worker reads a column that does not exist); scheduled deletion by the retention window; redeeming referral credits; cost attribution tags (nothing writes them); key-rotation headers; enforcing agent budgets, team-member caps and per-tool MCP limits; `allowed_roles` and `allowed_agents` on a tool or an MCP server, which are stored and which `/v1/mcp/invoke` does not read.
+- **Not wired in this release.** These have code or schema in the repository but do not work end to end, and the dashboard does not offer them: accepting team invitations (`/management/team/invite/accept` answers 501; an operator adds members in `organization_members`); SSO sign-in (`/auth/sso/callback` answers 501, three database functions are missing); exporting a user's data (`/management/export-data` answers 501, its database function is missing); delivery to registered webhooks, and Slack, Discord and Zapier alerts other than the budget's; cost-spike auto-suspend (the worker reads a column that does not exist); the anomaly worker's agent budget alert (nothing adds to an agent's spend, so it never fires); scheduled deletion by the retention window; redeeming referral credits; cost attribution tags (nothing writes them); key-rotation headers; enforcing agent budgets, team-member caps and per-tool MCP limits; `allowed_roles` and `allowed_agents` on a tool or an MCP server, which are stored and which `/v1/mcp/invoke` does not read.
 - **Without Redis the gateway refuses what it cannot check.** A request against a budget answers 503; a request in an agent session is decided by the session's row in Postgres, or refused. Other requests are still served, a little slower (the API key is looked up in Postgres).
 
 ## Tech stack
@@ -228,7 +228,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (1022 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (1023 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -253,7 +253,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 1022 offline unit tests, about ten seconds
+make test-core          # 1023 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

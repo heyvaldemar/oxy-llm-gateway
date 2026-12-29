@@ -1144,10 +1144,7 @@ async def invoke_tool(
 
     # 6. Increment usage count
     try:
-        await resources.supabase.rpc(
-            "increment_tool_usage",
-            {"tool_id": tool_id}
-        ).execute()
+        await resources.supabase.rpc("increment_tool_usage", {"p_tool_id": tool_id})
     except Exception:
         pass  # Non-critical
     

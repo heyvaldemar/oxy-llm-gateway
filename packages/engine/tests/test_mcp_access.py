@@ -574,3 +574,26 @@ async def test_an_unreadable_server_refuses_the_call(db):
 async def test_an_enabled_server_without_the_requirement_is_called(db):
     db.rows["mcp_servers"], db.rows["tools"] = server_and_tool()
     assert (await call())["success"] is True and len(ToolServer.calls) == 1
+
+
+# ----------------------------------------------------------------------------- the tool's usage count
+@pytest.mark.asyncio
+async def test_a_served_call_is_counted_by_the_parameter_name_the_function_has(db, monkeypatch):
+    """PostgREST finds a function by its parameter names. The engine sent another one and
+    dropped the refusal, so no tool's usage_count ever moved."""
+    import re
+    from pathlib import Path
+
+    from fastapi import BackgroundTasks
+
+    async def post(self, url, **kw):
+        return Answer({"result": "ok"})
+
+    monkeypatch.setattr(ToolServer, "post", post)
+    db.rows["tools"], db.rows["agent_sessions"] = [tool()], [session_row()]
+    row = db.rows["tools"][0]
+    call = mcp.ToolInvocation(tool_name=row["name"], parameters={}, agent_session_id=SESSION)
+    await mcp.invoke_tool(call, BackgroundTasks(), auth=AUTH)
+    schema = (Path(__file__).resolve().parents[3] / "db/schema.sql").read_text()
+    name = re.search(r"FUNCTION increment_tool_usage\((\w+) UUID\)", schema).group(1)
+    assert ("increment_tool_usage", {name: row["id"]}) in db.asked

@@ -21,55 +21,174 @@ Run:
     pytest tests/test_workers.py -v --tb=short
 """
 
+import asyncio
 import pytest
 import pytest_asyncio
+from contextlib import asynccontextmanager
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone, timedelta
+from fakeredis import FakeAsyncRedis, FakeServer
 
 
 # ============================================================================
 # BUDGET WORKER TESTS
 # ============================================================================
 
+ORG = "0b5c1d6e-0000-4000-8000-000000000001"
+PROJECT_A = "0b5c1d6e-0000-4000-8000-0000000000aa"
+PROJECT_B = "0b5c1d6e-0000-4000-8000-0000000000bb"
+
+
+class _Answer:
+    def __init__(self, data=None, status_code=200):
+        self.data, self.status_code = data, status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+    def json(self):
+        return self.data
+
+
+class _Database:
+    """The two PostgREST calls around the spend copy: the function that writes
+    projects.current_spend (NUMERIC(18, 6)), and the read that refills a lost
+    counter from it."""
+
+    def __init__(self, *project_ids):
+        self.current_spend = {project_id: Decimal("0") for project_id in project_ids}
+        self.writes = []  # every attempt, refused ones too
+        self.failures = []  # what the next writes meet: an exception, or a status
+
+    async def post(self, url, json=None, headers=None, timeout=None):
+        assert url.endswith("/rest/v1/rpc/fn_mirror_spend")
+        self.writes.append((json["p_project_id"], json["p_spend"]))
+        if self.failures:
+            failure = self.failures.pop(0)
+            if isinstance(failure, Exception):
+                raise failure
+            return _Answer(status_code=failure)
+        spend = Decimal(json["p_spend"]).quantize(Decimal("0.000001"))
+        self.current_spend[json["p_project_id"]] = spend
+        return _Answer()
+
+    async def get(self, url, params=None, headers=None, timeout=None):
+        assert url.endswith("/rest/v1/projects")
+        project_id = params["id"].removeprefix("eq.")
+        return _Answer([{"current_spend": float(self.current_spend[project_id])}])
+
+    async def aclose(self):
+        pass
+
+
+class _CountingRedis(FakeAsyncRedis):
+    """One scan is one cycle of the worker while the keys fit one page."""
+
+    scans = 0
+
+    async def scan(self, *args, **kwargs):
+        self.scans += 1
+        return await super().scan(*args, **kwargs)
+
+
+@asynccontextmanager
+async def _running_budget_worker(monkeypatch, server, database):
+    """workers.budget_worker.main() itself, over a fake Redis and database.
+    Yields a wait for one whole cycle; a worker that died never completes it."""
+    from workers import budget_worker
+
+    redis = _CountingRedis(server=server, decode_responses=True)
+    monkeypatch.setattr(budget_worker, "aioredis", SimpleNamespace(from_url=lambda *a, **k: redis))
+    monkeypatch.setattr(budget_worker, "httpx", SimpleNamespace(AsyncClient=lambda **k: database))
+    monkeypatch.setattr(budget_worker, "signal", SimpleNamespace())  # pytest keeps its Ctrl-C
+    monkeypatch.setattr(budget_worker, "SYNC_INTERVAL", 0.005)
+
+    async def scans_reach(count):
+        while redis.scans < count:
+            await asyncio.sleep(0.002)
+
+    async def one_cycle():
+        await asyncio.wait_for(scans_reach(redis.scans + 2), timeout=5)
+
+    task = asyncio.create_task(budget_worker.main())
+    try:
+        yield one_cycle
+    finally:
+        task.cancel()
+        await task
+
+
 class TestBudgetWorker:
-    """Tests for budget_worker.py."""
-    
-    def test_redis_to_db_sync_format(self):
-        """Verify Redis data is synced to database correctly."""
-        redis_data = {
-            "project_spend:uuid-123": "150.50",
-            "credits:org-456": "25.00"
-        }
-        
-        # Parse format
-        for key, value in redis_data.items():
-            if key.startswith("project_spend:"):
-                project_id = key.split(":")[1]
-                spend = Decimal(value)
-                assert spend >= 0
-            elif key.startswith("credits:"):
-                org_id = key.split(":")[1]
-                credits = Decimal(value)
-                assert credits >= 0
-    
-    def test_sync_interval(self):
-        """Verify sync happens at correct interval."""
-        sync_interval_seconds = 60  # Every minute
-        
-        assert sync_interval_seconds >= 30
-        assert sync_interval_seconds <= 300  # Max 5 minutes
-    
-    def test_batch_sync(self):
-        """Verify batch sync handles multiple projects."""
-        projects = [
-            {"id": "proj-1", "spend": Decimal("100.00")},
-            {"id": "proj-2", "spend": Decimal("200.00")},
-            {"id": "proj-3", "spend": Decimal("50.00")}
-        ]
-        
-        total_spend = sum(p["spend"] for p in projects)
-        assert total_spend == Decimal("350.00")
+    """workers/budget_worker.py copies each spend counter to projects.current_spend."""
+
+    @pytest.mark.asyncio
+    async def test_writes_the_copy_and_leaves_the_counter(self, monkeypatch):
+        server, database = FakeServer(), _Database(PROJECT_A, PROJECT_B)
+        redis = FakeAsyncRedis(server=server, decode_responses=True)
+        await redis.set("project_spend:" + PROJECT_A, "12.5")
+        await redis.set("project_spend:" + PROJECT_B, "0.000321")
+        await redis.set("credits:" + ORG, "5")  # not a spend counter
+
+        async with _running_budget_worker(monkeypatch, server, database) as one_cycle:
+            await one_cycle()
+            await one_cycle()
+            assert database.current_spend == {PROJECT_A: Decimal("12.5"), PROJECT_B: Decimal("0.000321")}
+            assert len(database.writes) == 2, "an unchanged counter is not written again"
+
+            await redis.incrbyfloat("project_spend:" + PROJECT_A, 0.5)
+            await one_cycle()
+            assert database.current_spend[PROJECT_A] == Decimal("13")
+
+        # A copy: the counter is the ledger, the worker neither moves nor deletes it.
+        assert await redis.get("project_spend:" + PROJECT_A) == "13"
+        assert await redis.get("project_spend:" + PROJECT_B) == "0.000321"
+
+    @pytest.mark.asyncio
+    async def test_a_lost_counter_is_refilled_from_the_copy(self, monkeypatch):
+        from core import resources
+        from core.budget import BudgetManager
+
+        server, database = FakeServer(), _Database(PROJECT_A)
+        redis = FakeAsyncRedis(server=server, decode_responses=True)
+        monkeypatch.setattr(resources, "http_client", database, raising=False)
+        await redis.set("project_spend:" + PROJECT_A, "0.9")
+
+        async with _running_budget_worker(monkeypatch, server, database) as one_cycle:
+            await one_cycle()
+            await redis.delete("project_spend:" + PROJECT_A)  # Redis lost it
+            await one_cycle()
+            assert database.current_spend[PROJECT_A] == Decimal("0.9"), "the copy outlives the counter"
+
+            # The engine reads the copy back: 0.90 spent of 1.00 has no room for 0.20.
+            budget = BudgetManager(redis)
+            refused = await budget.reserve_budget(PROJECT_A, ORG, Decimal("0.20"), Decimal("1.00"))
+            assert (refused["status"], refused["current_spend"]) == ("BUDGET_EXCEEDED", Decimal("0.9"))
+            allowed = await budget.reserve_budget(PROJECT_A, ORG, Decimal("0.05"), Decimal("1.00"))
+            assert allowed["status"] == "OK"
+
+            await one_cycle()
+            assert database.current_spend[PROJECT_A] == Decimal("0.95")
+
+    @pytest.mark.asyncio
+    async def test_a_failed_write_is_retried(self, monkeypatch):
+        server, database = FakeServer(), _Database(PROJECT_A, PROJECT_B)
+        redis = FakeAsyncRedis(server=server, decode_responses=True)
+        await redis.set("project_spend:" + PROJECT_A, "0.4")
+        await redis.set("project_spend:" + PROJECT_B, "0.7")
+        # The first write finds no database, the second is answered 503.
+        database.failures = [ConnectionError("database unreachable"), 503]
+
+        async with _running_budget_worker(monkeypatch, server, database) as one_cycle:
+            await one_cycle()
+            await one_cycle()
+            assert database.current_spend == {PROJECT_A: Decimal("0.4"), PROJECT_B: Decimal("0.7")}
+
+        assert len(database.writes) == 4, "two refused, the same two written on the next cycle"
+        assert await redis.get("project_spend:" + PROJECT_A) == "0.4"
+        assert await redis.get("project_spend:" + PROJECT_B) == "0.7"
 
 
 # ============================================================================

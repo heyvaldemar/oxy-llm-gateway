@@ -400,6 +400,34 @@ def dlp_streamed_tool_call(tenants):
     return {"ok": rows == ["t", "f"], "requests": len(rows), "flagged": rows.count("t")}
 
 
+def dlp_model_names(tenants):
+    """A model name that is not fit for the audit row is refused with 400, or with 451 when
+    the request also holds a secret, and each such request has its row."""
+    t = Tenant("dlpnames", Decimal("0"))
+    tenants.append(t)
+    names = [MODEL + "\x00", MODEL + "\ud800", secrets.token_urlsafe(4500)]
+    key = synthetic_secrets()["openai_key"]
+    with_secret = [t.chat("[proof:dlp:name] keep this: " + key, model=name)[0] for name in names]
+    without = [t.chat("[proof:dlp:name] nothing secret here", model=name)[0] for name in names]
+    t.sent += 1
+    st, _, _ = http("POST", API + "/v1/chat/completions",
+                    {"model": None, "messages": [{"role": "user", "content": "[proof:dlp:name] no name"}]},
+                    {"Authorization": "Bearer " + t.key})
+    without.append(st)
+    rows = []
+    for _ in range(30):
+        rows = psql("SELECT status || ':' || threat_detected::int || ':' || length(model) "
+                    "FROM request_logs WHERE organization_id = '%s'" % t.org)
+        if len(rows) >= t.sent:
+            break
+        time.sleep(1)
+    kept = [len(MODEL), len(MODEL), 512]
+    wanted = (["blocked:1:%d" % n for n in kept] + ["blocked:0:%d" % n for n in kept]
+              + ["blocked:0:%d" % len("unknown")])
+    return {"ok": with_secret == [451] * 3 and without == [400] * 4 and sorted(rows) == sorted(wanted),
+            "requests": t.sent, "rows": len(rows), "with_a_secret": with_secret, "without": without}
+
+
 def proof_dlp(results, tenants):
     t = Tenant("dlp", Decimal("0"))
     tenants.append(t)
@@ -422,12 +450,13 @@ def proof_dlp(results, tenants):
     linear_s = round(time.time() - started, 2)
     linear_ok = linear_status == 200 and linear_s < DLP_LINEAR_LIMIT_S
     streamed = dlp_streamed_tool_call(tenants)
-    ok = not reached and control_status == 200 and linear_ok and streamed["ok"]
+    names = dlp_model_names(tenants)
+    ok = not reached and control_status == 200 and linear_ok and streamed["ok"] and names["ok"]
     results["dlp"] = {"ok": ok, "secret_types": len(secrets), "reached_provider": len(reached),
                       "reached_types": reached, "control_request_status": control_status,
                       "hostile_prompt": {"chars": len(hostile), "status": linear_status, "seconds": linear_s,
                                          "limit_seconds": DLP_LINEAR_LIMIT_S},
-                      "streamed_tool_calls": streamed, "per_type": per_type}
+                      "streamed_tool_calls": streamed, "model_names": names, "per_type": per_type}
 
 
 def proof_kill(results, tenants):

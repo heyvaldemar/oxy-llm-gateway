@@ -17,6 +17,7 @@ from core import log, resources
 from providers import PricingEngine
 from security_utils import log_error_safe
 from core.privacy_logging import sanitize_event_for_logging, DEFAULT_MODE
+from core.recorded_text import clean_name, clean_text
 
 
 def calculate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> Decimal:
@@ -74,7 +75,7 @@ async def record_request(
         "api_key_id": api_key_id,
         "agent_id": agent_id,
         "session_id": session_id,
-        "model": model,
+        "model": clean_name(model) or "unknown",
         "provider": provider,
         "status": status,
         # A threat is something DLP or the stream scanner found ("blocked",
@@ -101,7 +102,8 @@ async def record_request(
         event={
             **base_event,
             "prompt_text": prompt_text,
-            "response_text": response_text,
+            # The answer as the provider sent it, made fit for the column.
+            "response_text": clean_text(response_text) if isinstance(response_text, str) else response_text,
         },
     )
 

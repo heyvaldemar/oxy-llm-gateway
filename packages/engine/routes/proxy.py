@@ -81,6 +81,7 @@ from security_utils import log_error_safe, provider_error_log_fields
 from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
+from core.recorded_text import MODEL_NAME_LIMIT, clean_name
 from core.redaction import as_searched, redact_arguments, redact_call_arguments
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
@@ -615,13 +616,12 @@ def note_key_use(key_id: Optional[str]) -> None:
 # What a refused request may cost: how much of its body is read to name its
 # model, and how long that name may be in its audit row.
 REFUSED_BODY_READ_LIMIT = 1024 * 1024
-REFUSED_MODEL_NAME_LIMIT = 200
 
 
 async def _model_of(request: Request) -> str:
     """The model a request asked for, for the audit row of a request refused before
-    its body is parsed; "unknown" when the body is not JSON, names none or is
-    longer than REFUSED_BODY_READ_LIMIT."""
+    its body is parsed, as a row may hold it; "unknown" when the body is not JSON,
+    names none or is longer than REFUSED_BODY_READ_LIMIT."""
     try:
         raw = bytearray()
         async for chunk in request.stream():
@@ -630,7 +630,7 @@ async def _model_of(request: Request) -> str:
                 return "unknown"
         body = json.loads(bytes(raw))
         model = body.get("model") if isinstance(body, dict) else None
-        return model[:REFUSED_MODEL_NAME_LIMIT] if isinstance(model, str) and model else "unknown"
+        return clean_name(model) or "unknown"
     except Exception:
         return "unknown"
 
@@ -1340,7 +1340,7 @@ async def log_tool_call(
             redact=redact_secrets,
             organization_id=organization_id,
             agent_session_id=session_id,
-            tool_name=tool_name,
+            tool_name=clean_name(tool_name) or "unknown",  # the model wrote it
             tool_id=tool_id,
             threat_detected=threat_detected,
             threat_type=threat_type,
@@ -1560,6 +1560,13 @@ async def chat_completions_proxy(
             request_start_ms=request_start_ms,
         )
         raise HTTPException(status_code=400, detail="Invalid JSON body")
+
+    # The name is checked before anything uses it (core/recorded_text). Only the cleaned
+    # one is used from here on; the refusal comes after the DLP scan, which sees the
+    # request first.
+    cleaned = clean_name(model)
+    model_refused = not cleaned or cleaned != model
+    model = cleaned or "unknown"
     
     # Short-circuit healthcheck (no provider call). Answered by the gateway itself,
     # and audited like any other request.
@@ -1701,8 +1708,8 @@ async def chat_completions_proxy(
             agent_id=agent_id,
             session_id=session_id,
             model=model,
-            provider="blocked" if dlp_mode == "block" else provider_name,
-            status="blocked" if dlp_mode == "block" else "success",
+            provider="blocked" if dlp_mode == "block" or model_refused else provider_name,
+            status="blocked" if dlp_mode == "block" or model_refused else "success",
             threat="blocked" if dlp_mode == "block" else "detected",
             threat_type=threat_type,
             prompt_tokens=0,
@@ -1730,6 +1737,17 @@ async def chat_completions_proxy(
                 },
             )
     
+    if model_refused:
+        if not threat_detected:  # a finding has its row already
+            await record_blocked_request(
+                key_data=key_data, model=model, messages=messages, reason="invalid_request",
+                request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            )
+        return JSONResponse(status_code=400, content={"error": {
+            "code": "invalid_request",
+            "message": f"model must be a string of 1 to {MODEL_NAME_LIMIT} characters, none of them a control character.",
+        }})
+
     # Budget reservation. Fails closed: a budget that cannot be checked is not
     # spent, the request is refused with 503 and recorded.
     reservation_amount = Decimal("0")

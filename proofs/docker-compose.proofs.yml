@@ -32,6 +32,9 @@ services:
       # Let hundreds of concurrent requests reach the budget check instead of the
       # 10-per-second burst limiter.
       BURST_LIMIT_PER_SECOND: "100000"
+      # Empty: the engine's own default. The audit proof recreates the engine with
+      # production's per-minute limit for one step.
+      RATE_LIMIT_PER_MINUTE: ${PROOFS_RATE_LIMIT_PER_MINUTE:-}
       # The same fake answers for a local model: vllm/... requests go to it, with no
       # provider key anywhere. A million tokens of a local model is priced at what
       # the operator says it costs them, so a budget can cap it like a hosted one.

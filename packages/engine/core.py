@@ -238,7 +238,8 @@ NON_STREAMING_TIMEOUT = 60.0  # 1 minute for non-streaming
 # Environment-aware configuration:
 _is_production = ENVIRONMENT == "production"
 
-RATE_LIMIT_PER_MINUTE = 60 if _is_production else 6000  # Per API key (dev: effectively unlimited)
+# Per API key. The environment overrides the default (dev: effectively unlimited).
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE") or (60 if _is_production else 6000))
 RATE_LIMIT_MANAGEMENT_PER_MINUTE = 30 if _is_production else 600  # Management endpoints (dev: 10x higher)
 AUTH_RATE_LIMIT_PER_MINUTE = 10 if _is_production else 100  # Auth attempts per IP (dev: 10x higher)
 

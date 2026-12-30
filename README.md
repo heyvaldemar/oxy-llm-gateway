@@ -157,7 +157,7 @@ What the gateway does today (heuristic where noted, best-effort, no SLA); what i
 - **Request export** — the organization's request log as CSV (`GET /v1/exports/requests.csv`)
 - **Privacy modes** — `zero_prompt_logging`, `metadata_only`, `debug_full`
 - **DLP** — regex detection before a request leaves the gateway: API keys and tokens (OpenAI, Anthropic, AWS, Stripe live, GitHub, Slack, Google), JWTs, private keys and card numbers. Email addresses alone are not blocked.
-- **Audit logs** — a `request_logs` row for every request made with a valid key, refusals included (by the budget, DLP, the kill switch, the burst limit, a suspended organization, a body that is not JSON) and requests the provider could not serve (an error status, a dropped connection, no answer), whose reserved budget is returned, kept when the key is revoked; and an admin audit log; a retention window per organization is stored (`/v1/privacy`)
+- **Audit logs** — a `request_logs` row for every request made with a valid key, refusals included (by the budget, DLP, the kill switch, the per-minute and burst limits, a suspended organization, a body that is not JSON) and requests the provider could not serve (an error status, a dropped connection, no answer), whose reserved budget is returned, kept when the key is revoked; and an admin audit log; a retention window per organization is stored (`/v1/privacy`)
 - **Rate limiting and security headers** — per-key throttling, HSTS/CSP/etc.
 - **Geo / IP protections** — header-first country/region blocking
 - **Notification settings** — Slack, Discord and Zapier webhook URLs and events per organization are stored (`/v1/notifications/settings`); budget alerts are sent to them, see below for the rest
@@ -228,7 +228,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (1032 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (1033 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -253,7 +253,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 1032 offline unit tests, about ten seconds
+make test-core          # 1033 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

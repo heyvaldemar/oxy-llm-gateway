@@ -84,6 +84,19 @@ def test_a_burst_limited_request_has_an_audit_row(proxy):
     assert proxy.refused[0]["key_data"]["key_id"] == "key-1"
 
 
+def test_a_request_over_the_minute_limit_has_an_audit_row(proxy, monkeypatch):
+    from routes import proxy as p
+
+    # The limiter once the minute is used up: its store refuses the hit.
+    monkeypatch.setattr(p.limiter.limiter, "hit", lambda *args, **kwargs: False)
+    r = post(proxy.client, json=BODY)
+    assert r.status_code == 429
+    assert [(x["reason"], x["model"], x["messages"]) for x in proxy.refused] == [
+        ("rate_limited_per_minute", "gpt-4o-mini", [])
+    ]
+    assert proxy.refused[0]["key_data"]["key_id"] == "key-1"
+
+
 def test_a_suspended_organization_refusal_has_an_audit_row(proxy):
     proxy.state["org"] = {"status": "suspended", "reason": "manual_toggle"}
     r = post(proxy.client, json=BODY)

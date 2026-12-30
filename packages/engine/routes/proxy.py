@@ -40,6 +40,7 @@ Machine-readable error responses:
 import json
 import hashlib
 import datetime
+import functools
 import time
 import asyncio
 import os
@@ -51,6 +52,7 @@ from fastapi import APIRouter, Request, HTTPException, BackgroundTasks, Depends
 from fastapi.responses import Response, StreamingResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 import httpx
 
@@ -1361,11 +1363,37 @@ def maybe_handle_gateway_healthcheck(model: str, messages: list[dict], provider_
         return None
 
 
+def audit_minute_limit(endpoint):
+    """A request refused by the per-minute limit has its request_logs row too.
+
+    The limiter refuses before the endpoint's body runs, so the body cannot
+    write that row: this wraps the limiter, between the route and @limiter.limit.
+    """
+    @functools.wraps(endpoint)
+    async def audited(*args, **kwargs):
+        request_start_ms = time.monotonic()
+        try:
+            return await endpoint(*args, **kwargs)
+        except RateLimitExceeded:
+            key_data = kwargs["key_data"]
+            note_key_use(key_data.get("key_id"))
+            if key_data.get("privacy_mode") is None:
+                key_data["privacy_mode"] = await _load_org_privacy_mode(key_data["organization_id"])
+            await record_blocked_request(
+                key_data=key_data, model=await _model_of(kwargs["request"]), messages=[],
+                reason="rate_limited_per_minute", request_start_ms=request_start_ms,
+            )
+            raise
+
+    return audited
+
+
 # ============================================================================
 # PROXY ENDPOINT
 # ============================================================================
 
 @router.post("/chat/completions")
+@audit_minute_limit
 @limiter.limit(f"{RATE_LIMIT_PER_MINUTE}/minute", key_func=get_rate_limit_key)
 async def chat_completions_proxy(
     request: Request,

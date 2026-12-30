@@ -149,8 +149,9 @@ SYNC_WAIT_SECONDS = 7      # the proofs overlay runs the budget worker every 2 s
 COMPOSE = shlex.split(os.getenv("OXY_COMPOSE", "docker compose -f docker-compose.yml -f proofs/docker-compose.proofs.yml"))
 
 
-def compose(*args, check=True):
-    return subprocess.run(COMPOSE + list(args), cwd=ROOT, check=check, capture_output=True, text=True)
+def compose(*args, check=True, env=None):
+    return subprocess.run(COMPOSE + list(args), cwd=ROOT, check=check, capture_output=True, text=True,
+                          env={**os.environ, **env} if env else None)
 
 
 def redis_cli(*args):
@@ -1533,10 +1534,40 @@ def audit_rate_limited(tenants):
     return {"ok": all(s == 429 for s in statuses), "requests": len(statuses), "statuses": statuses}
 
 
+def engine_with_minute_limit(limit):
+    """Recreate the engine with RATE_LIMIT_PER_MINUTE=limit ("" for its own default)."""
+    compose("up", "-d", "--wait", "--no-deps", "engine", env={"PROOFS_RATE_LIMIT_PER_MINUTE": str(limit)})
+    for _ in range(90):
+        if http("GET", API + "/health", timeout=3)[0] == 200:
+            return
+        time.sleep(1)
+    raise RuntimeError("the engine did not come back after it was recreated")
+
+
+def audit_minute_limited(tenants):
+    """A request refused by the per-minute limit (429) has its audit row too. The
+    engine runs with production's 60 a minute for this step; one key sends 65."""
+    t = Tenant("auditminute", Decimal("0"))
+    tenants.append(t)
+    try:
+        engine_with_minute_limit(60)
+        statuses = [t.chat("[proof:auditminute:%d] ping" % i)[0] for i in range(65)]
+        rows = 0
+        for _ in range(30):  # served requests write their row after the response
+            rows = sum(request_log_counts(t.org).values())
+            if rows >= len(statuses):
+                break
+            time.sleep(1)
+    finally:
+        engine_with_minute_limit("")
+    return {"ok": statuses == [200] * 60 + [429] * 5 and rows == len(statuses), "requests": statuses.count(429),
+            "served": statuses.count(200), "request_log_rows": rows}
+
+
 def proof_audit(results, tenants):
     """Every request sent by the proofs above has a request_logs row, refusals
     included: by the budget, DLP, the kill switch, another tenant's ids, the
-    burst limit. Revoking a key keeps its rows."""
+    burst and per-minute limits. Revoking a key keeps its rows."""
     def step(fn):
         try:
             return fn(tenants)
@@ -1544,6 +1575,7 @@ def proof_audit(results, tenants):
             return did_not_finish(e)
     revoke = step(audit_revoke)
     limited = step(audit_rate_limited)
+    minute = step(audit_minute_limited)
     expected = sum(t.sent for t in tenants)
     got = None
     for _ in range(30):
@@ -1556,10 +1588,11 @@ def proof_audit(results, tenants):
         if got >= expected:
             break
         time.sleep(1)
-    results["audit"] = {"ok": got == expected and revoke["ok"] and limited["ok"], "requests_sent": expected,
-                        "request_log_rows": got, "rate_limited": limited, "revoke_keeps_rows": revoke,
+    results["audit"] = {"ok": got == expected and revoke["ok"] and limited["ok"] and minute["ok"], "requests_sent": expected,
+                        "request_log_rows": got, "rate_limited": limited, "minute_limited": minute,
+                        "revoke_keeps_rows": revoke,
                         "per_proof": {t.label: t.sent for t in tenants}}
-    stopped = [s for s in (revoke, limited) if not s.get("finished", True)]
+    stopped = [s for s in (revoke, limited, minute) if not s.get("finished", True)]
     if stopped:
         results["audit"].update(ok=False, finished=False, raised=stopped[0]["raised"], at=stopped[0]["at"],
                                 error="; ".join(s["error"] for s in stopped))

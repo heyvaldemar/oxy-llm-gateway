@@ -60,8 +60,9 @@ def streaming(gateway, monkeypatch):  # noqa: F811
 
 
 async def _leave(app, when):
-    """One request over ASGI by a client that goes away: "after_first_chunk" or
-    "before_the_stream" (the connection is gone when the answer starts)."""
+    """One request over ASGI by a client that goes away: "after_first_chunk",
+    "at_done" (as soon as it has [DONE]) or "before_the_stream" (the connection
+    is gone when the answer starts)."""
     request = [{"type": "http.request", "body": BODY, "more_body": False}]
     gone = asyncio.Event()
 
@@ -74,7 +75,8 @@ async def _leave(app, when):
     async def send(message):
         if when == "before_the_stream" and message["type"] == "http.response.start":
             raise OSError("connection lost")
-        if message["type"] == "http.response.body" and message.get("body"):
+        body = message.get("body") if message["type"] == "http.response.body" else None
+        if body and (when != "at_done" or b"[DONE]" in body):
             gone.set()
 
     scope = {
@@ -169,3 +171,42 @@ def test_a_stream_that_fails_before_any_output_costs_nothing(streaming):
     assert "stream_interrupted" in _ask(g).text
     row = _settled(g)
     assert (row.status, row.cost, row.completion_tokens) == ("error", 0, 0)
+
+
+@pytest.mark.parametrize("slow", ["provider_close", "kill_switch_read"])
+def test_a_client_that_closes_at_done_has_read_the_whole_answer(streaming, monkeypatch, slow):
+    from routes import proxy as p
+
+    async def put_away(self, *exc):
+        await asyncio.sleep(0.002)
+        return False
+
+    async def context(headers, organization_id):
+        return {"agent_id": None, "session_id": "session-1", "agent_name": None}
+
+    async def terminated(session_id):
+        await asyncio.sleep(0.001)  # one Redis round trip
+        return False
+
+    if slow == "provider_close":
+        monkeypatch.setattr(Stream, "__aexit__", put_away)
+    else:
+        monkeypatch.setattr(p, "resolve_agent_context", context)
+        monkeypatch.setattr(p, "is_session_terminated", terminated)
+    g = streaming()
+    asyncio.run(_leave(g.client.app, "at_done"))
+    row = _settled(g)
+    assert (row.status, row.threat_type) == ("success", "none")
+    assert 0 < row.cost < row.reserved_amount
+
+
+def test_a_provider_connection_that_fails_to_close_leaves_a_finished_answer_a_success(streaming, monkeypatch):
+    async def reset(self, *exc):
+        raise httpx.ReadError("the connection was reset")
+
+    monkeypatch.setattr(Stream, "__aexit__", reset)
+    g = streaming()
+    assert "[DONE]" in _ask(g).text
+    row = _settled(g)
+    assert (row.status, row.threat_type) == ("success", "none")
+    assert 0 < row.cost < row.reserved_amount

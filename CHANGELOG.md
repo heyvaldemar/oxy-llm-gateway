@@ -11,7 +11,7 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 - A request waits 1 hour; an approval has to be used within 10 minutes; a rejection holds for 1 hour; a session holds at most 20 waiting requests (429).
 - The tool call log has a row for a call that was sent or refused; the row of an approved call is written before it is sent and names who approved it. A session's view lists `approvals` and `tool_calls` apart.
 - A database trigger records every change of an approval requirement, also one made around the engine.
-- A new proof, `approval`, makes 17 proofs; 17 new planted violations make 59. 1042 offline engine tests.
+- A new proof, `approval`, makes 17 proofs; 17 new planted violations make 59. 1045 offline engine tests.
 - A planted violation now has three outcomes: caught, missed, or the proof did not finish. A proof that raises reaches no verdict, fails the run under that name with the end of its error output, and no longer stops the proofs after it. The public summary and the status page name only what raised and where; keys and tokens are removed from the error and the traceback the run keeps.
 
 ### Fixed

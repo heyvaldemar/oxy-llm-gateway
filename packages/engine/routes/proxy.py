@@ -2032,12 +2032,15 @@ async def chat_completions_proxy(
                             except json.JSONDecodeError:
                                 pass  # Skip malformed chunks
 
+                        if chunk.strip() == "data: [DONE]":
+                            seen["end"] = "complete"  # a client may close as soon as it has this
+
                         # Yield SSE chunk directly
                         yield chunk
 
                         # Cooperative cancellation (kill switch). A flag that cannot
                         # be read stops the stream too: the kill switch fails closed.
-                        if session_id:
+                        if session_id and not seen["end"]:
                             try:
                                 stopped = "session_killed" if await is_session_terminated(session_id) else None
                             except ControlUnavailable:
@@ -2050,7 +2053,7 @@ async def chat_completions_proxy(
 
                     seen["end"] = "complete"
                 except Exception as stream_error:
-                    seen["end"] = "failed"
+                    seen["end"] = seen["end"] or "failed"
                     log.error("stream_failed",
                              model=model,
                              error=str(stream_error)[:200])

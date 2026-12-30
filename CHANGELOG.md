@@ -2,7 +2,7 @@
 
 ## [1.1.12] - 2027-01-05
 
-Secret scanning covers more of what a model returns, streamed answers reach the client and the audit log, and the audit log keeps a row in more cases. Upgrade recommended.
+A security fix: a secret in the arguments of a model's tool call could still reach the caller. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models and makes the audit log keep a row in more cases.
 
 ### Security
 - A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.
@@ -18,9 +18,17 @@ Secret scanning covers more of what a model returns, streamed answers reach the 
 - The audit row of a request refused before its body is parsed reads at most 1 MiB of it and keeps at most 512 characters of the model name.
 - `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.
 
+### Added
+- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call and of a model's name: 46 planted violations, up from 42. Every proof held and every violation was caught on these changes in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431).
+
+### Not covered
+- A streamed answer is still not checked before it reaches the caller: what is found in it is only recorded.
+
 ### Upgrading
 - No database change and no new setting. Upgrade with `docker compose up -d --build` (production: `docker compose -f docker-compose.prod.yml up -d --build`).
-- `ENV.example` up to 1.1.11 carried `RATE_LIMIT_PER_MINUTE=60`, and the engine did not read it. It does now. If your `packages/engine/.env` was copied from that file and `ENVIRONMENT` is not `production`, the limit per key becomes 60 a minute instead of 6000: remove the line to keep 6000.
+- Treat a secret that a model put into a tool call before the upgrade as seen by the caller, and rotate it.
+- `request_logs.status` has a new value, `interrupted`, for a streamed answer that ended before its end. Its `threat_type` then says why (`client_disconnected`, `session_killed` or `kill_switch_unavailable`), unless it already names a finding. Reports that group by `status` will see it.
+- `ENV.example` up to 1.1.11 carried `RATE_LIMIT_PER_MINUTE=60`, and the engine did not read it. It does now. If your `packages/engine/.env` was copied from that file and `ENVIRONMENT` is not `production`, the limit per key becomes 60 a minute instead of 6000: remove the line to keep 6000. Any other value written there takes effect as well, in production too.
 - A request whose model name holds a control character or is longer than 512 characters is now refused with 400.
 
 ## [1.1.11] - 2026-12-29

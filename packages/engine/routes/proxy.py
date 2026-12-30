@@ -40,6 +40,7 @@ Machine-readable error responses:
 import json
 import hashlib
 import datetime
+import functools
 import time
 import asyncio
 import os
@@ -51,6 +52,7 @@ from fastapi import APIRouter, Request, HTTPException, BackgroundTasks, Depends
 from fastapi.responses import Response, StreamingResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 import httpx
 
@@ -610,13 +612,25 @@ def note_key_use(key_id: Optional[str]) -> None:
     task.add_done_callback(_key_use_writes.discard)
 
 
+# What a refused request may cost: how much of its body is read to name its
+# model, and how long that name may be in its audit row.
+REFUSED_BODY_READ_LIMIT = 1024 * 1024
+REFUSED_MODEL_NAME_LIMIT = 200
+
+
 async def _model_of(request: Request) -> str:
     """The model a request asked for, for the audit row of a request refused before
-    its body is parsed; "unknown" when the body is not JSON or names none."""
+    its body is parsed; "unknown" when the body is not JSON, names none or is
+    longer than REFUSED_BODY_READ_LIMIT."""
     try:
-        body = json.loads(await request.body())
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw += chunk
+            if len(raw) > REFUSED_BODY_READ_LIMIT:
+                return "unknown"
+        body = json.loads(bytes(raw))
         model = body.get("model") if isinstance(body, dict) else None
-        return model if isinstance(model, str) and model else "unknown"
+        return model[:REFUSED_MODEL_NAME_LIMIT] if isinstance(model, str) and model else "unknown"
     except Exception:
         return "unknown"
 
@@ -1361,11 +1375,37 @@ def maybe_handle_gateway_healthcheck(model: str, messages: list[dict], provider_
         return None
 
 
+def audit_minute_limit(endpoint):
+    """A request refused by the per-minute limit has its request_logs row too.
+
+    The limiter refuses before the endpoint's body runs, so the body cannot
+    write that row: this wraps the limiter, between the route and @limiter.limit.
+    """
+    @functools.wraps(endpoint)
+    async def audited(*args, **kwargs):
+        request_start_ms = time.monotonic()
+        try:
+            return await endpoint(*args, **kwargs)
+        except RateLimitExceeded:
+            key_data = kwargs["key_data"]
+            note_key_use(key_data.get("key_id"))
+            if key_data.get("privacy_mode") is None:
+                key_data["privacy_mode"] = await _load_org_privacy_mode(key_data["organization_id"])
+            await record_blocked_request(
+                key_data=key_data, model=await _model_of(kwargs["request"]), messages=[],
+                reason="rate_limited_per_minute", request_start_ms=request_start_ms,
+            )
+            raise
+
+    return audited
+
+
 # ============================================================================
 # PROXY ENDPOINT
 # ============================================================================
 
 @router.post("/chat/completions")
+@audit_minute_limit
 @limiter.limit(f"{RATE_LIMIT_PER_MINUTE}/minute", key_func=get_rate_limit_key)
 async def chat_completions_proxy(
     request: Request,

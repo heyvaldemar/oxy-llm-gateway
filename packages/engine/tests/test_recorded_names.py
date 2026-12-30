@@ -182,3 +182,22 @@ def test_a_tool_name_from_the_model_keeps_its_row(monkeypatch, sent, kept):
         output_result=None, threat_detected=True, threat_type="github_token", privacy_mode="metadata_only",
     ))
     assert [x["tool_name"] for x in db.rows] == [kept]
+
+
+def test_a_name_is_read_only_as_far_as_a_row_can_hold():
+    from core.recorded_text import clean_name
+
+    assert clean_name("\x00" * 600 + "gpt-4") == ""
+
+
+@pytest.mark.parametrize("sent", [SECRET, SECRET[:20] + "\x00" + SECRET[20:]], ids=["whole", "split"])
+def test_a_tool_name_is_redacted_as_the_row_will_hold_it(monkeypatch, sent):
+    from routes import proxy as p
+
+    db = Table()
+    monkeypatch.setattr(resources, "supabase", db)
+    asyncio.run(p.log_tool_call(
+        organization_id="org-1", session_id="session-1", tool_name=sent, tool_id=None, input_parameters={},
+        output_result=None, threat_detected=True, threat_type="github_token", privacy_mode="metadata_only",
+    ))
+    assert db.rows and SECRET not in db.rows[0]["tool_name"] and db.rows[0]["tool_name"] != "unknown"

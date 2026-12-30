@@ -15,7 +15,9 @@ def clean_name(name: object) -> str:
     surrogates, no longer than MODEL_NAME_LIMIT. "" when it is not a string."""
     if not isinstance(name, str):
         return ""
-    return "".join(c for c in name if unicodedata.category(c) not in ("Cc", "Cs"))[:MODEL_NAME_LIMIT]
+    # Only the start is read, one character past the limit: a longer name is never kept whole.
+    head = name[:MODEL_NAME_LIMIT + 1]
+    return "".join(c for c in head if unicodedata.category(c) not in ("Cc", "Cs"))[:MODEL_NAME_LIMIT]
 
 
 def clean_text(text: str) -> str:

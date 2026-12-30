@@ -1340,7 +1340,8 @@ async def log_tool_call(
             redact=redact_secrets,
             organization_id=organization_id,
             agent_session_id=session_id,
-            tool_name=clean_name(tool_name) or "unknown",  # the model wrote it
+            # The model wrote it. Cleaned first, redacted second: what the row will hold is searched.
+            tool_name=redact_secrets(clean_name(tool_name))[:128] or "unknown",
             tool_id=tool_id,
             threat_detected=threat_detected,
             threat_type=threat_type,
@@ -2168,7 +2169,7 @@ async def chat_completions_proxy(
                 for call in [c for same in seen["calls"].values() for c in same]:
                     found = scan_tool_call_for_secrets({"function": call})
                     if found["threat_detected"]:
-                        name = redact_secrets(call["name"])[:128]  # the model wrote it
+                        name = redact_secrets(clean_name(call["name"]))[:128]  # the model wrote it
                         flagged.append((name, found["threat_type"]))
                         if threat_type == "none":
                             threat_type = found["threat_type"]

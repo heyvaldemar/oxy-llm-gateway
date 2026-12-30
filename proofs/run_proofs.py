@@ -1494,8 +1494,10 @@ def proof_toollog(results, tenants):
         psql("UPDATE organizations SET privacy_mode = '%s' WHERE id = '%s'" % (mode, t.org))
         settings[mode] = _tool_log_run(t, "canary-" + uuid.uuid4().hex)
     wanted = {"model": 200, "stream": 200, "served": 200, "held": 202, "decision": 200, "released": 200, "refused": 410}
-    # One row each for the model's tool call, the served call, the approved call and the refused call.
-    ok = all(r["statuses"] == wanted and r["row_statuses"] == ["blocked", "success", "success", "threat_detected"]
+    # One row each for the model's tool call as answered and as streamed (both flagged), the served
+    # call, the approved call and the refused call.
+    ok = all(r["statuses"] == wanted
+             and r["row_statuses"] == ["blocked", "success", "success", "threat_detected", "threat_detected"]
              and r["rows_with_content"] == 0 and r["rows_with_the_canary"] == 0
              and r["canary_came_back_to_the_caller"] and r["approval_requests_keeping_the_arguments"] == 1
              for r in settings.values())

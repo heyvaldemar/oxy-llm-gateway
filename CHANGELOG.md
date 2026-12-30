@@ -56,6 +56,8 @@ docker compose up -d --build
 
 The script adds columns to `tool_approvals`, three functions and two triggers, takes the browser roles' write access to that table away, and can run twice. On a database you do not run yourself, such as a hosted Supabase project, run it in its SQL editor as the owner role. A request that was waiting when you upgrade runs nothing: the agent calls again. An agent that calls such a tool needs its own account with the `developer` role, so a single operator needs two accounts.
 
+`ENV.example` up to 1.1.11 carried `RATE_LIMIT_PER_MINUTE=60`, and the engine did not read it. It does now. If your `packages/engine/.env` was copied from that file and `ENVIRONMENT` is not `production`, the limit per key becomes 60 a minute instead of 6000: remove the line to keep 6000.
+
 ## [1.1.11] - 2026-12-29
 
 A security fix: a secret could still reach the caller in what the gateway returns. Upgrade recommended. 1.1.10 and earlier are affected.

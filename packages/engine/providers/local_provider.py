@@ -258,8 +258,7 @@ class OllamaProvider(LLMProvider):
                         
         except httpx.ConnectError:
             self.log.error("ollama_stream_connection_failed", base_url=self.base_url)
-            yield f'data: {{"error": "Cannot connect to Ollama at {self.base_url}"}}\n'
-            yield "data: [DONE]\n"
+            raise  # a failed request, as the other adapters report it
     
     @staticmethod
     def supports_model(model_name: str) -> bool:

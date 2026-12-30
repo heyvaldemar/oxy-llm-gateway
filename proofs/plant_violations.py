@@ -14,6 +14,7 @@ script exits non-zero.
   dlp           the DLP scan reports nothing
   dlp_email     the email pattern is the unbounded one again (quadratic on '%' * n)
   dlp_jwt       the JWT pattern may start inside a base64url run again ('eyJ' * n)
+  dlp_stream_tool  the arguments of a streamed tool call are not scanned
   kill          the gateway ignores a session's kill state
   kill_record   a killed session's row loses who, when and why
   local_key     a local model needs a provider key again (400, never served)
@@ -170,6 +171,12 @@ PLANTS = {
         "edits": [("routes/proxy.py",
                    "    dlp_result = scan_for_secrets(messages)\n",
                    "    dlp_result = {\"threat_detected\": False, \"threat_type\": \"none\", \"threat_count\": 0, \"details\": []}  # PLANTED VIOLATION\n")],
+    },
+    "dlp_stream_tool": {
+        "proof": "dlp", "run": "dlp",
+        "edits": [("routes/proxy.py",
+                   '                for call in [c for same in seen["calls"].values() for c in same]:\n',
+                   '                for call in []:  # PLANTED VIOLATION: a streamed tool call is not scanned\n')],
     },
     "dlp_email": {
         "proof": "dlp", "run": "dlp",

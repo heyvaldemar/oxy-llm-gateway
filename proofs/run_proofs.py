@@ -372,6 +372,28 @@ def synthetic_secrets():
     }
 
 
+def dlp_streamed_tool_call(tenants):
+    """A secret in the arguments of a streamed tool call, sent in two fragments, is
+    recorded on the request's row; the same call without one is not."""
+    t = Tenant("dlpstream", Decimal("0"))
+    tenants.append(t)
+    for arguments in ({"key": synthetic_secrets()["openai_key"]}, {"query": "SELECT 1"}):
+        asked = base64.b64encode(json.dumps(arguments).encode()).decode()
+        t.sent += 1
+        st, _, _ = http("POST", API + "/v1/chat/completions",
+                        {"model": MODEL, "stream": True,
+                         "messages": [{"role": "user", "content": "[proof:dlp:stream] [split] [args:%s]" % asked}]},
+                        {"Authorization": "Bearer " + t.key})
+        assert st == 200, "the streamed request was refused: %s" % st
+    rows = []
+    for _ in range(30):
+        rows = psql("SELECT threat_detected FROM request_logs WHERE organization_id = '%s' ORDER BY created_at" % t.org)
+        if len(rows) >= 2:
+            break
+        time.sleep(1)
+    return {"ok": rows == ["t", "f"], "requests": len(rows), "flagged": rows.count("t")}
+
+
 def proof_dlp(results, tenants):
     t = Tenant("dlp", Decimal("0"))
     tenants.append(t)
@@ -393,12 +415,13 @@ def proof_dlp(results, tenants):
     linear_status, _ = t.chat(hostile)
     linear_s = round(time.time() - started, 2)
     linear_ok = linear_status == 200 and linear_s < DLP_LINEAR_LIMIT_S
-    ok = not reached and control_status == 200 and linear_ok
+    streamed = dlp_streamed_tool_call(tenants)
+    ok = not reached and control_status == 200 and linear_ok and streamed["ok"]
     results["dlp"] = {"ok": ok, "secret_types": len(secrets), "reached_provider": len(reached),
                       "reached_types": reached, "control_request_status": control_status,
                       "hostile_prompt": {"chars": len(hostile), "status": linear_status, "seconds": linear_s,
                                          "limit_seconds": DLP_LINEAR_LIMIT_S},
-                      "per_type": per_type}
+                      "streamed_tool_calls": streamed, "per_type": per_type}
 
 
 def proof_kill(results, tenants):
@@ -1294,8 +1317,10 @@ def proof_toollog(results, tenants):
         psql("UPDATE organizations SET privacy_mode = '%s' WHERE id = '%s'" % (mode, t.org))
         settings[mode] = _tool_log_run(t, "canary-" + uuid.uuid4().hex)
     wanted = {"model": 200, "stream": 200, "served": 200, "held": 202, "decision": 200, "refused": 410}
-    # One row each for the model's tool call, the served call, the approval and the refused call.
-    ok = all(r["statuses"] == wanted and r["row_statuses"] == ["blocked", "success", "success", "threat_detected"]
+    # One row each for the model's tool call as answered and as streamed (both flagged), the served
+    # call, the approval and the refused call.
+    ok = all(r["statuses"] == wanted
+             and r["row_statuses"] == ["blocked", "success", "success", "threat_detected", "threat_detected"]
              and r["rows_with_content"] == 0 and r["rows_with_the_canary"] == 0
              and r["canary_came_back_to_the_caller"] and r["approval_requests_keeping_the_arguments"] == 1
              for r in settings.values())

@@ -97,6 +97,16 @@ def test_a_request_over_the_minute_limit_has_an_audit_row(proxy, monkeypatch):
     assert proxy.refused[0]["key_data"]["key_id"] == "key-1"
 
 
+def test_a_refused_request_costs_a_bounded_read(proxy):
+    from routes import proxy as p
+
+    proxy.redis.over = True
+    post(proxy.client, json={**BODY, "model": "m" * 5000})
+    long_prompt = [{"role": "user", "content": "x" * p.REFUSED_BODY_READ_LIMIT}]
+    post(proxy.client, json={**BODY, "messages": long_prompt})
+    assert [x["model"] for x in proxy.refused] == ["m" * p.REFUSED_MODEL_NAME_LIMIT, "unknown"]
+
+
 def test_a_suspended_organization_refusal_has_an_audit_row(proxy):
     proxy.state["org"] = {"status": "suspended", "reason": "manual_toggle"}
     r = post(proxy.client, json=BODY)

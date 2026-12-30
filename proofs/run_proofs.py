@@ -1560,8 +1560,12 @@ def audit_minute_limited(tenants):
             time.sleep(1)
     finally:
         engine_with_minute_limit("")
-    return {"ok": statuses == [200] * 60 + [429] * 5 and rows == len(statuses), "requests": statuses.count(429),
-            "served": statuses.count(200), "request_log_rows": rows}
+    refused = psql("SELECT status || ':' || threat_type FROM request_logs WHERE organization_id = '%s' "
+                   "AND threat_type = 'rate_limited_per_minute'" % t.org)
+    return {"ok": statuses == [200] * 60 + [429] * 5 and rows == len(statuses) and refused == ["blocked:rate_limited_per_minute"] * 5,
+            "requests": statuses.count(429), "served": statuses.count(200), "request_log_rows": rows,
+            "status_of_60th": statuses[59], "status_of_61st": statuses[60], "refused_rows": len(refused),
+            "refused_row": refused[0] if refused else None}
 
 
 def proof_audit(results, tenants):

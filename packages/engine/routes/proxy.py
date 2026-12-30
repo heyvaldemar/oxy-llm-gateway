@@ -612,13 +612,25 @@ def note_key_use(key_id: Optional[str]) -> None:
     task.add_done_callback(_key_use_writes.discard)
 
 
+# What a refused request may cost: how much of its body is read to name its
+# model, and how long that name may be in its audit row.
+REFUSED_BODY_READ_LIMIT = 1024 * 1024
+REFUSED_MODEL_NAME_LIMIT = 200
+
+
 async def _model_of(request: Request) -> str:
     """The model a request asked for, for the audit row of a request refused before
-    its body is parsed; "unknown" when the body is not JSON or names none."""
+    its body is parsed; "unknown" when the body is not JSON, names none or is
+    longer than REFUSED_BODY_READ_LIMIT."""
     try:
-        body = json.loads(await request.body())
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw += chunk
+            if len(raw) > REFUSED_BODY_READ_LIMIT:
+                return "unknown"
+        body = json.loads(bytes(raw))
         model = body.get("model") if isinstance(body, dict) else None
-        return model if isinstance(model, str) and model else "unknown"
+        return model[:REFUSED_MODEL_NAME_LIMIT] if isinstance(model, str) and model else "unknown"
     except Exception:
         return "unknown"
 

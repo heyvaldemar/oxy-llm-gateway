@@ -184,7 +184,7 @@ Oxy speaks the OpenAI API on both sides, so an inference gateway like the second
 
 | Claim | Measured |
 |---|---|
-| A budget is never overspent | 541 requests, 100 at a time, against a $0.05 budget: the provider served 35 completions, exactly what the budget buys; overspend $0. After the budget worker's sync cycles, 0 of 20 more were served, and 0 of 20 after Redis lost the spend counter |
+| A budget holds under a burst of concurrent requests | 541 requests, 100 at a time, against a $0.05 budget: the provider served 35 completions, exactly what the budget buys; overspend $0. After the budget worker's sync cycles, 0 of 20 more were served, and 0 of 20 after Redis lost the spend counter |
 | DLP stops secrets before the provider | 11 secret types sent; 0 reached the provider; a clean control request did. A 400,018-character prompt built for the patterns' worst case was answered in 0.12 s; with either 1.1.0 pattern planted back, no answer within 60 s |
 | The kill switch stops a session | 291 requests started after `POST /v1/agent-sessions/{id}/kill` returned; 0 reached the provider; first blocked response 146 ms after the call. Another tenant's kill attempt answered 404. The killed session's row records who, when and why |
 | A local model gets the same gateway | 12 requests for `vllm/proof-model` against a $0.02 budget, at a price of $0.0055 a request that the operator sets: the server served 3, exactly what the budget buys; overspend $0, 9 answered 402. 11 secret types sent to it: 11 refused with 451, 0 reached the server, a clean control request did. A killed session's next 5 requests answered 410; 0 reached the server. No provider key is configured anywhere |
@@ -218,7 +218,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - **Intelligence, optimizer, forecasts, and scores are heuristic.** Treat them as advisory, not billing truth or compliance certification.
 - **The vault shim uses pgcrypto's OpenPGP symmetric encryption with a configurable key** (AES-256, a fresh salt and IV per secret, a changed ciphertext fails to decrypt). It is not an AEAD construction and is weaker than Supabase's pgsodium-backed Vault. Review `db/supabase-compat.sql` before storing real provider keys in it.
 - **Email auto-confirm is on by default** so signups work without SMTP. Disable `GOTRUE_MAILER_AUTOCONFIRM` and configure SMTP for any deployment that handles real users.
-- **A budget is the project's total spend**, not a monthly allowance: nothing resets it. The Redis counter is the ledger; the budget worker copies it to `projects.current_spend` every 60 s, and if Redis loses the counter it resumes from that copy, so at most the last minute's spend can be spent again.
+- **A budget is the project's total spend**, not a monthly allowance: nothing resets it. The Redis counter is the ledger; the budget worker copies it to `projects.current_spend` every 60 s, and if the counter is gone from Redis it resumes from that copy: with the budget worker running, at most the last minute's spend can then be spent again.
 - **Not wired in this release.** These have code or schema in the repository but do not work end to end, and the dashboard does not offer them: accepting team invitations (`/management/team/invite/accept` answers 501; an operator adds members in `organization_members`); SSO sign-in (`/auth/sso/callback` answers 501, three database functions are missing); exporting a user's data (`/management/export-data` answers 501, its database function is missing); delivery to registered webhooks, and Slack, Discord and Zapier alerts other than the budget's; cost-spike auto-suspend (the worker reads a column that does not exist); the anomaly worker's agent budget alert (nothing adds to an agent's spend, so it never fires); scheduled deletion by the retention window; redeeming referral credits; cost attribution tags (nothing writes them); key-rotation headers; enforcing agent budgets, team-member caps and per-tool MCP limits; the usage counters of agents and their sessions (requests, tool calls, tokens, spend), which nothing adds to, so they stay at zero in the API; `allowed_roles` and `allowed_agents` on a tool or an MCP server, which are stored and which `/v1/mcp/invoke` does not read; agent templates (the engine serves no route for them); an organization's DLP mode (no setting exists, and a secret found in a request blocks it).
 - **Without Redis the gateway refuses what it cannot check.** A request against a budget answers 503; a request in an agent session is decided by the session's row in Postgres, or refused. Other requests are still served, a little slower (the API key is looked up in Postgres).
 
@@ -228,7 +228,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (1033 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (1034 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -253,7 +253,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 1033 offline unit tests, about ten seconds
+make test-core          # 1034 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

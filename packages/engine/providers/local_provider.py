@@ -252,9 +252,9 @@ class OllamaProvider(LLMProvider):
                 response.raise_for_status()
                 async for line in response.aiter_lines():
                     if line.startswith("data: "):
-                        yield line + "\n"
+                        yield line + "\n\n"  # a blank line ends a server-sent event
                     elif line.strip():
-                        yield f"data: {line}\n"
+                        yield f"data: {line}\n\n"
                         
         except httpx.ConnectError:
             self.log.error("ollama_stream_connection_failed", base_url=self.base_url)
@@ -438,7 +438,7 @@ class VLLMProvider(LLMProvider):
                 response.raise_for_status()
                 async for line in response.aiter_lines():
                     if line.startswith("data: "):
-                        yield line + "\n"
+                        yield line + "\n\n"  # a blank line ends a server-sent event
         except httpx.TimeoutException as e:
             self.log.error("local_provider_timeout", provider="vllm", base_url=self.base_url, stream=True)
             raise httpx.HTTPStatusError(
@@ -588,7 +588,7 @@ class DockerModelRunnerProvider(LLMProvider):
             response.raise_for_status()
             async for line in response.aiter_lines():
                 if line.startswith("data: "):
-                    yield line + "\n"
+                    yield line + "\n\n"  # a blank line ends a server-sent event
     
     @staticmethod
     def supports_model(model_name: str) -> bool:
@@ -721,7 +721,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 response.raise_for_status()
                 async for line in response.aiter_lines():
                     if line.startswith("data: "):
-                        yield line + "\n"
+                        yield line + "\n\n"  # a blank line ends a server-sent event
         except httpx.TimeoutException as e:
             self.log.error("local_provider_timeout", provider="openai_compatible", base_url=self.base_url, stream=True)
             raise httpx.HTTPStatusError(

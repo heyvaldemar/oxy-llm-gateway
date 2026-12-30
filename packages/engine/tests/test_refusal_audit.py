@@ -104,7 +104,7 @@ def test_a_refused_request_costs_a_bounded_read(proxy):
     post(proxy.client, json={**BODY, "model": "m" * 5000})
     long_prompt = [{"role": "user", "content": "x" * p.REFUSED_BODY_READ_LIMIT}]
     post(proxy.client, json={**BODY, "messages": long_prompt})
-    assert [x["model"] for x in proxy.refused] == ["m" * p.REFUSED_MODEL_NAME_LIMIT, "unknown"]
+    assert [x["model"] for x in proxy.refused] == ["m" * p.MODEL_NAME_LIMIT, "unknown"]
 
 
 def test_a_suspended_organization_refusal_has_an_audit_row(proxy):

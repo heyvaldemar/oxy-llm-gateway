@@ -27,9 +27,10 @@ def rows(r, plants):
     if "dlp" in r:
         d = r["dlp"]
         h = d.get("hostile_prompt") or {}
-        rows.append(("dlp", "DLP", "%s secret types sent, %s reached the provider; a %s-character prompt built for the patterns' worst case answered in %s s; %s of %s streamed tool calls flagged"
+        rows.append(("dlp", "DLP", "%s secret types sent, %s reached the provider; a %s-character prompt built for the patterns' worst case answered in %s s; %s of %s streamed tool calls flagged; %s of %s requests with a bad model name left their row"
                      % (d.get("secret_types"), d.get("reached_provider"), h.get("chars"), h.get("seconds"),
-                        (d.get("streamed_tool_calls") or {}).get("flagged"), (d.get("streamed_tool_calls") or {}).get("requests")), d["ok"]))
+                        (d.get("streamed_tool_calls") or {}).get("flagged"), (d.get("streamed_tool_calls") or {}).get("requests"),
+                        (d.get("model_names") or {}).get("rows"), (d.get("model_names") or {}).get("requests")), d["ok"]))
     if "kill" in r:
         k = r["kill"]
         rows.append(("kill", "Kill switch", "%s requests after the kill, %s reached the provider; first blocked response %s ms after the call"

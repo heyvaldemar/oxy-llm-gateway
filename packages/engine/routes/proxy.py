@@ -81,7 +81,8 @@ from security_utils import log_error_safe, provider_error_log_fields
 from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
-from core.redaction import as_searched, redact_call_arguments
+from core.recorded_text import MODEL_NAME_LIMIT, clean_name, name_forms, tool_name_for_row
+from core.redaction import as_searched, redact_arguments, redact_call_arguments
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
 from routes.usage import get_org_monthly_usage, increment_org_monthly_usage, current_month_slug
@@ -615,13 +616,12 @@ def note_key_use(key_id: Optional[str]) -> None:
 # What a refused request may cost: how much of its body is read to name its
 # model, and how long that name may be in its audit row.
 REFUSED_BODY_READ_LIMIT = 1024 * 1024
-REFUSED_MODEL_NAME_LIMIT = 200
 
 
 async def _model_of(request: Request) -> str:
     """The model a request asked for, for the audit row of a request refused before
-    its body is parsed; "unknown" when the body is not JSON, names none or is
-    longer than REFUSED_BODY_READ_LIMIT."""
+    its body is parsed, as a row may hold it; "unknown" when the body is not JSON,
+    names none or is longer than REFUSED_BODY_READ_LIMIT."""
     try:
         raw = bytearray()
         async for chunk in request.stream():
@@ -630,7 +630,7 @@ async def _model_of(request: Request) -> str:
                 return "unknown"
         body = json.loads(bytes(raw))
         model = body.get("model") if isinstance(body, dict) else None
-        return model[:REFUSED_MODEL_NAME_LIMIT] if isinstance(model, str) and model else "unknown"
+        return clean_name(model) or "unknown"
     except Exception:
         return "unknown"
 
@@ -1004,9 +1004,11 @@ def scan_tool_call_for_secrets(tool_call: dict) -> dict:
     if not tool_call:
         return {"threat_detected": False, "threat_type": "none", "threat_count": 0, "details": []}
     
-    arguments = tool_call.get("function", {}).get("arguments", "")
+    function = tool_call.get("function", {})
+    # The name is the model's text too: searched here, before anything stands in for it.
+    texts = [as_searched(function.get("arguments", "")), *name_forms(function.get("name"))]
 
-    return scan_for_secrets([{"content": as_searched(arguments)}])
+    return scan_for_secrets([{"content": text} for text in texts])
 
 
 def collect_tool_fragments(calls: dict, choice: str, delta: dict) -> None:
@@ -1032,16 +1034,6 @@ def collect_tool_fragments(calls: dict, choice: str, delta: dict) -> None:
             piece = part.get(key)
             if piece:
                 whole[key] += piece if isinstance(piece, str) else json.dumps(piece)
-
-
-JSON_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|(.))", re.DOTALL)
-
-
-def unescaped(text: str) -> str:
-    """JSON string escapes read as what they stand for: for the arguments of a call that
-    do not parse, as those of a stream cut short."""
-    return JSON_ESCAPE.sub(
-        lambda m: chr(int(m[1], 16)) if m[1] else {"n": "\n", "t": "\t", "r": "\r"}.get(m[2], m[2]), text)
 
 
 def scan_content_for_dlp_threats(content: str) -> dict:
@@ -1342,6 +1334,7 @@ async def log_tool_call(
 
     The arguments and the result follow the privacy mode (core/tool_call_log).
     """
+    name = tool_name_for_row(tool_name, redact_secrets)  # the model wrote it
     try:
         await write_tool_call_log(
             privacy_mode=privacy_mode or await _load_org_privacy_mode(organization_id),
@@ -1350,7 +1343,7 @@ async def log_tool_call(
             redact=redact_secrets,
             organization_id=organization_id,
             agent_session_id=session_id,
-            tool_name=tool_name,
+            tool_name=name,
             tool_id=tool_id,
             threat_detected=threat_detected,
             threat_type=threat_type,
@@ -1361,7 +1354,7 @@ async def log_tool_call(
             error_message=error_message,
         )
     except Exception as e:
-        log_error_safe(log, "log_tool_call_failed", e, tool_name=tool_name)
+        log_error_safe(log, "log_tool_call_failed", e, tool_name=name)
 
 
 def maybe_handle_gateway_healthcheck(model: str, messages: list[dict], provider_kwargs: dict):
@@ -1570,6 +1563,13 @@ async def chat_completions_proxy(
             request_start_ms=request_start_ms,
         )
         raise HTTPException(status_code=400, detail="Invalid JSON body")
+
+    # The name is checked before anything uses it (core/recorded_text). Only the cleaned
+    # one is used from here on; the refusal comes after the DLP scan, which sees the
+    # request first.
+    cleaned = clean_name(model)
+    model_refused = not cleaned or cleaned != model
+    model = cleaned or "unknown"
     
     # Short-circuit healthcheck (no provider call). Answered by the gateway itself,
     # and audited like any other request.
@@ -1711,8 +1711,8 @@ async def chat_completions_proxy(
             agent_id=agent_id,
             session_id=session_id,
             model=model,
-            provider="blocked" if dlp_mode == "block" else provider_name,
-            status="blocked" if dlp_mode == "block" else "success",
+            provider="blocked" if dlp_mode == "block" or model_refused else provider_name,
+            status="blocked" if dlp_mode == "block" or model_refused else "success",
             threat="blocked" if dlp_mode == "block" else "detected",
             threat_type=threat_type,
             prompt_tokens=0,
@@ -1740,6 +1740,17 @@ async def chat_completions_proxy(
                 },
             )
     
+    if model_refused:
+        if not threat_detected:  # a finding has its row already
+            await record_blocked_request(
+                key_data=key_data, model=model, messages=messages, reason="invalid_request",
+                request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            )
+        return JSONResponse(status_code=400, content={"error": {
+            "code": "invalid_request",
+            "message": f"model must be a string of 1 to {MODEL_NAME_LIMIT} characters, none of them a control character.",
+        }})
+
     # Budget reservation. Fails closed: a budget that cannot be checked is not
     # spent, the request is refused with 503 and recorded.
     reservation_amount = Decimal("0")
@@ -2159,10 +2170,8 @@ async def chat_completions_proxy(
                 flagged = []
                 for call in [c for same in seen["calls"].values() for c in same]:
                     found = scan_tool_call_for_secrets({"function": call})
-                    if not found["threat_detected"]:
-                        found = scan_tool_call_for_secrets({"function": {"arguments": unescaped(call["arguments"])}})
                     if found["threat_detected"]:
-                        name = redact_secrets(call["name"])[:128]  # the model wrote it
+                        name = tool_name_for_row(call["name"], redact_secrets)  # the model wrote it
                         flagged.append((name, found["threat_type"]))
                         if threat_type == "none":
                             threat_type = found["threat_type"]
@@ -2244,7 +2253,7 @@ async def chat_completions_proxy(
                     if tc_dlp["threat_detected"]:
                         tool_call_threats.extend(tc_dlp["details"])
                         log.warning("dlp_tool_call_threat",
-                                   tool_name=tc.get("function", {}).get("name"),
+                                   tool_name=tool_name_for_row(tc.get("function", {}).get("name"), redact_secrets),
                                    threats=tc_dlp["details"],
                                    session_id=session_id)
                         
@@ -2256,7 +2265,7 @@ async def chat_completions_proxy(
                                 session_id=session_id,
                                 tool_name=tc.get("function", {}).get("name", "unknown"),
                                 tool_id=None,
-                                input_parameters=tc.get("function", {}).get("arguments", {}),
+                                input_parameters=redact_arguments(tc.get("function", {}).get("arguments", {})),
                                 output_result=None,
                                 threat_detected=True,
                                 threat_type=tc_dlp["threat_type"],

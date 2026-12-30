@@ -18,6 +18,13 @@ from core import DLP_PATTERNS
 WITHHELD = {"redacted": True}
 
 _KEY_LINES = re.compile(r"-----(BEGIN|END) [A-Z0-9 ]{0,40}PRIVATE KEY", re.IGNORECASE)
+_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|(.))", re.DOTALL)
+
+
+def unescaped(text: str) -> str:
+    """JSON string escapes read as what they stand for, in text that need not be JSON."""
+    return _ESCAPE.sub(
+        lambda m: chr(int(m[1], 16)) if m[1] else {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}.get(m[2], m[2]), text)
 
 
 class _Unclean(Exception):
@@ -83,14 +90,18 @@ def redact_value(value: Any) -> Any:
 
 def redact_json_text(text: str) -> str:
     """The same for a string that holds JSON, as a tool call's arguments do. A string that
-    is not JSON is cleaned as text."""
+    is not JSON is cleaned as text, and withheld if its escapes still spell a secret."""
     try:
         value = json.loads(text, strict=False)
     except (ValueError, RecursionError):
         try:
-            return _text(text)
+            cleaned = _text(text)
         except _Unclean:
             return json.dumps(WITHHELD)
+        plain = unescaped(cleaned)
+        if plain != cleaned and (_found(plain) or _KEY_LINES.search(plain)):
+            return json.dumps(WITHHELD)
+        return cleaned
     return json.dumps(redact_value(value), ensure_ascii=False)
 
 
@@ -108,12 +119,21 @@ def _strings(value: Any):
 
 def as_searched(arguments: Any) -> str:
     """The text in which to look for secrets in a tool call's arguments: as they are
-    written, and as each of their strings reads once the JSON is parsed."""
+    written, with their escapes read, and as each of their strings reads once the JSON
+    is parsed."""
     written = arguments if isinstance(arguments, str) else json.dumps(arguments)
+    plain = unescaped(written)
+    searched = [written] if plain == written else [written, plain]
     try:
-        return "\n".join([written, *_strings(json.loads(written, strict=False))])
+        searched.extend(_strings(json.loads(written, strict=False)))
     except (ValueError, RecursionError):
-        return written
+        pass  # not JSON: the text as written and with its escapes read is what there is
+    return "\n".join(searched)
+
+
+def redact_arguments(arguments: Any) -> Any:
+    """A tool call's arguments cleaned, whether they came as a string or as a value."""
+    return redact_json_text(arguments) if isinstance(arguments, str) else redact_value(arguments)
 
 
 def redact_call_arguments(response: dict) -> None:
@@ -124,7 +144,5 @@ def redact_call_arguments(response: dict) -> None:
         functions = [call.get("function") for call in message.get("tool_calls") or []]
         for function in functions + [message.get("function_call")]:
             arguments = function.get("arguments") if function else None
-            if isinstance(arguments, str):
-                function["arguments"] = redact_json_text(arguments)
-            elif arguments is not None:
-                function["arguments"] = redact_value(arguments)
+            if arguments is not None:
+                function["arguments"] = redact_arguments(arguments)

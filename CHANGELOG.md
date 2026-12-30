@@ -16,7 +16,7 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 
 ### Fixed
 - A request refused by the per-minute limit has its `request_logs` row.
-- A request's model name is checked before the request is processed (a string of 1 to 512 characters without control characters, otherwise 400 `invalid_request`), and the audit row is always written. A tool's name from a model's answer is checked the same way and redacted before it is logged.
+- A request's model name is checked before the request is processed (a string of 1 to 512 characters without control characters, otherwise 400 `invalid_request`), and the audit row is written whatever the name is. A tool's name from a model's answer is checked the same way and redacted before it is logged.
 - A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.
 - A streamed request to an Ollama server that cannot be reached is recorded as an error, and the client receives the same stream error as for other providers.
 - A streamed answer from a local model (`ollama/`, `vllm/`, `docker/`, `local/`) reaches the client: each server-sent event ends with a blank line, which is what clients read them by.

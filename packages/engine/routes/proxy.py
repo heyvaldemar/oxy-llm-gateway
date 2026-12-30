@@ -81,7 +81,7 @@ from security_utils import log_error_safe, provider_error_log_fields
 from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
-from core.redaction import as_searched, redact_call_arguments
+from core.redaction import as_searched, redact_arguments, redact_call_arguments
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
 from routes.usage import get_org_monthly_usage, increment_org_monthly_usage, current_month_slug
@@ -1032,16 +1032,6 @@ def collect_tool_fragments(calls: dict, choice: str, delta: dict) -> None:
             piece = part.get(key)
             if piece:
                 whole[key] += piece if isinstance(piece, str) else json.dumps(piece)
-
-
-JSON_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|(.))", re.DOTALL)
-
-
-def unescaped(text: str) -> str:
-    """JSON string escapes read as what they stand for: for the arguments of a call that
-    do not parse, as those of a stream cut short."""
-    return JSON_ESCAPE.sub(
-        lambda m: chr(int(m[1], 16)) if m[1] else {"n": "\n", "t": "\t", "r": "\r"}.get(m[2], m[2]), text)
 
 
 def scan_content_for_dlp_threats(content: str) -> dict:
@@ -2159,8 +2149,6 @@ async def chat_completions_proxy(
                 flagged = []
                 for call in [c for same in seen["calls"].values() for c in same]:
                     found = scan_tool_call_for_secrets({"function": call})
-                    if not found["threat_detected"]:
-                        found = scan_tool_call_for_secrets({"function": {"arguments": unescaped(call["arguments"])}})
                     if found["threat_detected"]:
                         name = redact_secrets(call["name"])[:128]  # the model wrote it
                         flagged.append((name, found["threat_type"]))
@@ -2256,7 +2244,7 @@ async def chat_completions_proxy(
                                 session_id=session_id,
                                 tool_name=tc.get("function", {}).get("name", "unknown"),
                                 tool_id=None,
-                                input_parameters=tc.get("function", {}).get("arguments", {}),
+                                input_parameters=redact_arguments(tc.get("function", {}).get("arguments", {})),
                                 output_result=None,
                                 threat_detected=True,
                                 threat_type=tc_dlp["threat_type"],

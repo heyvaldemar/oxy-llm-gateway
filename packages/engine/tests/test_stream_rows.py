@@ -206,7 +206,23 @@ def test_a_provider_connection_that_fails_to_close_leaves_a_finished_answer_a_su
 
     monkeypatch.setattr(Stream, "__aexit__", reset)
     g = streaming()
-    assert "[DONE]" in _ask(g).text
+    text = _ask(g).text
+    assert text.endswith("data: [DONE]\n\n") and "stream_interrupted" not in text
     row = _settled(g)
     assert (row.status, row.threat_type) == ("success", "none")
     assert 0 < row.cost < row.reserved_amount
+
+
+def test_nothing_is_forwarded_after_done(streaming, monkeypatch):
+    from providers.openai_provider import OpenAIProvider
+
+    async def goes_past_the_end(self, model, messages, **kwargs):
+        yield "data: " + json.dumps(CHUNK) + "\n\n"
+        yield "data: [DONE]\n\n"
+        yield "data: after the end\n\n"
+
+    monkeypatch.setattr(OpenAIProvider, "stream", goes_past_the_end)
+    g = streaming()
+    assert _ask(g).text.endswith("data: [DONE]\n\n")
+    row = _settled(g)
+    assert (row.status, row.response_text) == ("success", "twelve chars")

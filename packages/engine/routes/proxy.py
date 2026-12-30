@@ -2008,11 +2008,12 @@ async def chat_completions_proxy(
                 seen["started"] = True
                 try:
                     # Stream from provider
-                    async for chunk in provider_instance.stream(
+                    stream = provider_instance.stream(
                         model=model,
                         messages=messages,
                         **provider_kwargs
-                    ):
+                    )
+                    async for chunk in stream:
                         seen["output"] = True
                         # Parse chunk for token tracking (best effort)
                         if chunk.startswith("data: ") and chunk != "data: [DONE]\n\n":
@@ -2038,9 +2039,13 @@ async def chat_completions_proxy(
                         # Yield SSE chunk directly
                         yield chunk
 
+                        if seen["end"]:
+                            await stream.aclose()
+                            break  # nothing is forwarded after [DONE]
+
                         # Cooperative cancellation (kill switch). A flag that cannot
                         # be read stops the stream too: the kill switch fails closed.
-                        if session_id and not seen["end"]:
+                        if session_id:
                             try:
                                 stopped = "session_killed" if await is_session_terminated(session_id) else None
                             except ControlUnavailable:
@@ -2053,10 +2058,12 @@ async def chat_completions_proxy(
 
                     seen["end"] = "complete"
                 except Exception as stream_error:
-                    seen["end"] = seen["end"] or "failed"
                     log.error("stream_failed",
                              model=model,
                              error=str(stream_error)[:200])
+                    if seen["end"]:
+                        return  # the client already has [DONE]
+                    seen["end"] = "failed"
                     # Yield error as SSE event
                     error_event = {
                         "error": {

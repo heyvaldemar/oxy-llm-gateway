@@ -81,7 +81,7 @@ from security_utils import log_error_safe, provider_error_log_fields
 from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
-from core.recorded_text import MODEL_NAME_LIMIT, clean_name
+from core.recorded_text import MODEL_NAME_LIMIT, clean_name, tool_name_for_row
 from core.redaction import as_searched, redact_arguments, redact_call_arguments
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
@@ -1340,8 +1340,7 @@ async def log_tool_call(
             redact=redact_secrets,
             organization_id=organization_id,
             agent_session_id=session_id,
-            # The model wrote it. Cleaned first, redacted second: what the row will hold is searched.
-            tool_name=redact_secrets(clean_name(tool_name))[:128] or "unknown",
+            tool_name=tool_name_for_row(tool_name, redact_secrets),  # the model wrote it
             tool_id=tool_id,
             threat_detected=threat_detected,
             threat_type=threat_type,
@@ -2169,7 +2168,7 @@ async def chat_completions_proxy(
                 for call in [c for same in seen["calls"].values() for c in same]:
                     found = scan_tool_call_for_secrets({"function": call})
                     if found["threat_detected"]:
-                        name = redact_secrets(clean_name(call["name"]))[:128]  # the model wrote it
+                        name = tool_name_for_row(call["name"], redact_secrets)  # the model wrote it
                         flagged.append((name, found["threat_type"]))
                         if threat_type == "none":
                             threat_type = found["threat_type"]

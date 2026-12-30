@@ -2,6 +2,7 @@
 made fit for the audit tables before they are written (core/recorded_text).
 """
 import asyncio
+import base64
 import json
 from decimal import Decimal
 from types import SimpleNamespace
@@ -201,3 +202,22 @@ def test_a_tool_name_is_redacted_as_the_row_will_hold_it(monkeypatch, sent):
         output_result=None, threat_detected=True, threat_type="github_token", privacy_mode="metadata_only",
     ))
     assert db.rows and SECRET not in db.rows[0]["tool_name"] and db.rows[0]["tool_name"] != "unknown"
+
+
+def long_token():
+    """A JSON web token longer than a name the row keeps, put together here."""
+    part = lambda value: base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
+    return part({"alg": "HS256", "typ": "JWT"}) + "." + part({"sub": "1", "note": "x" * 600}) + "." + "s1g" * 14
+
+
+@pytest.mark.parametrize("sent", [long_token(), "a" * 9000 + SECRET], ids=["long_token", "past_the_search"])
+def test_a_long_secret_in_a_tool_name_is_not_kept_by_its_start(monkeypatch, sent):
+    from routes import proxy as p
+
+    db = Table()
+    monkeypatch.setattr(resources, "supabase", db)
+    asyncio.run(p.log_tool_call(
+        organization_id="org-1", session_id="session-1", tool_name=sent, tool_id=None, input_parameters={},
+        output_result=None, threat_detected=True, threat_type="jwt", privacy_mode="metadata_only",
+    ))
+    assert db.rows and db.rows[0]["tool_name"].startswith("[REDACTED") and len(db.rows[0]["tool_name"]) <= 128

@@ -1009,6 +1009,41 @@ def scan_tool_call_for_secrets(tool_call: dict) -> dict:
     return scan_for_secrets([{"content": as_searched(arguments)}])
 
 
+def collect_tool_fragments(calls: dict, choice: str, delta: dict) -> None:
+    """Add one delta's pieces of tool calls (the older function_call among them) to the
+    calls being assembled: a stream sends a name and its arguments in fragments. A call
+    is told apart by its index, as a client assembles it, and by its id where a server
+    sends no index."""
+    fragments = [(call.get("index"), call.get("id"), call.get("function"))
+                 for call in delta.get("tool_calls") or [] if isinstance(call, dict)]
+    fragments.append(("function_call", None, delta.get("function_call")))
+    for index, call_id, part in fragments:
+        if not isinstance(part, dict):
+            continue
+        same = calls.setdefault((choice, str(index)), [])
+        if index is None and call_id:
+            whole = next((call for call in same if call["id"] == call_id), None)
+        else:
+            whole = same[-1] if same else None
+        if whole is None:
+            whole = {"id": call_id, "name": "", "arguments": ""}
+            same.append(whole)
+        for key in ("name", "arguments"):
+            piece = part.get(key)
+            if piece:
+                whole[key] += piece if isinstance(piece, str) else json.dumps(piece)
+
+
+JSON_ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|(.))", re.DOTALL)
+
+
+def unescaped(text: str) -> str:
+    """JSON string escapes read as what they stand for: for the arguments of a call that
+    do not parse, as those of a stream cut short."""
+    return JSON_ESCAPE.sub(
+        lambda m: chr(int(m[1], 16)) if m[1] else {"n": "\n", "t": "\t", "r": "\r"}.get(m[2], m[2]), text)
+
+
 def scan_content_for_dlp_threats(content: str) -> dict:
     """
     Scan arbitrary content for sensitive data (used in streaming).
@@ -1995,7 +2030,7 @@ async def chat_completions_proxy(
             
             # What the stream has shown so far. settle() reads it after the last byte,
             # or after the client is gone.
-            seen = {"content": "", "prompt_tokens": 0, "completion_tokens": 0,
+            seen = {"text": {}, "calls": {}, "prompt_tokens": 0, "completion_tokens": 0,
                     "started": False, "output": False, "usage": False, "end": None}
 
             async def stream_with_tracking():
@@ -2019,11 +2054,12 @@ async def chat_completions_proxy(
                         if chunk.startswith("data: ") and chunk != "data: [DONE]\n\n":
                             try:
                                 chunk_json = json.loads(chunk[6:].strip())
-                                choices = chunk_json.get("choices", [])
-                                if choices:
-                                    content = choices[0].get("delta", {}).get("content", "")
-                                    if content:
-                                        seen["content"] += content
+                                for choice in chunk_json.get("choices") or []:
+                                    number = str(choice.get("index", 0))
+                                    delta = choice.get("delta") or {}
+                                    if delta.get("content"):
+                                        seen["text"][number] = seen["text"].get(number, "") + delta["content"]
+                                    collect_tool_fragments(seen["calls"], number, delta)
                                 # Check for usage in final chunk
                                 usage = chunk_json.get("usage", {})
                                 if usage:
@@ -2095,7 +2131,7 @@ async def chat_completions_proxy(
                     )
                     return
 
-                content = seen["content"]
+                content = "\n".join(seen["text"][number] for number in sorted(seen["text"]))
                 prompt_tokens, completion_tokens = seen["prompt_tokens"], seen["completion_tokens"]
                 # Estimate tokens if not provided. A stream that never started asked the
                 # provider for nothing and costs nothing.
@@ -2119,6 +2155,21 @@ async def chat_completions_proxy(
                                model=model,
                                threats=content_scan["details"],
                                session_id=session_id)
+                # and of the arguments of its tool calls
+                flagged = []
+                for call in [c for same in seen["calls"].values() for c in same]:
+                    found = scan_tool_call_for_secrets({"function": call})
+                    if not found["threat_detected"]:
+                        found = scan_tool_call_for_secrets({"function": {"arguments": unescaped(call["arguments"])}})
+                    if found["threat_detected"]:
+                        name = redact_secrets(call["name"])[:128]  # the model wrote it
+                        flagged.append((name, found["threat_type"]))
+                        if threat_type == "none":
+                            threat_type = found["threat_type"]
+                        log.warning("dlp_tool_call_threat",
+                                   tool_name=name,
+                                   threats=found["details"],
+                                   session_id=session_id)
                 threat = "safe" if threat_type == "none" else "stream_threat"
                 status = {"complete": "success", "failed": "error"}.get(end, "interrupted")
                 if status == "interrupted" and threat_type == "none":
@@ -2129,6 +2180,15 @@ async def chat_completions_proxy(
                     threat=threat, threat_type=threat_type, prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens, cost=cost, response_text=content,
                 )
+                if session_id:
+                    # The session's record of a flagged call, without its arguments
+                    for name, found_type in flagged:
+                        await log_tool_call(
+                            organization_id=organization_id, session_id=session_id,
+                            tool_name=name or "unknown", tool_id=None, input_parameters={},
+                            output_result=None, threat_detected=True, threat_type=found_type,
+                            was_blocked=False, status="threat_detected", privacy_mode=privacy_mode,
+                        )
                 if end == "complete":
                     # First request ceremony
                     await check_and_celebrate_first_request(user_id, cost, model)

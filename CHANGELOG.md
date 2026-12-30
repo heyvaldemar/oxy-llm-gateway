@@ -11,11 +11,12 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 - A request waits 1 hour; an approval has to be used within 10 minutes; a rejection holds for 1 hour; a session holds at most 20 waiting requests (429).
 - The tool call log has a row for a call that was sent or refused; the row of an approved call is written before it is sent and names who approved it. A session's view lists `approvals` and `tool_calls` apart.
 - A database trigger records every change of an approval requirement, also one made around the engine.
-- A new proof, `approval`, makes 17 proofs; 17 new planted violations make 59. 1046 offline engine tests.
+- A new proof, `approval`, makes 17 proofs; 18 new planted violations make 60. 1056 offline engine tests.
 - A planted violation now has three outcomes: caught, missed, or the proof did not finish. A proof that raises reaches no verdict, fails the run under that name with the end of its error output, and no longer stops the proofs after it. The public summary and the status page name only what raised and where; keys and tokens are removed from the error and the traceback the run keeps.
 
 ### Fixed
 - A request refused by the per-minute limit has its `request_logs` row.
+- The arguments of a streamed answer's tool calls are scanned and a finding is recorded, as for its text; each choice's text is read on its own. In an agent session a flagged call is also entered in `tool_call_logs`, without its arguments.
 - A streamed request has its `request_logs` row and its reservation settled however the stream ends. A stream that ends early, with no usage reported by the provider, is counted at no less than the amount reserved for it, so a client that cuts off a short answer is charged more than the answer cost.
 - The audit row of a request refused before its body is parsed reads at most 1 MiB of it and keeps at most 200 characters of the model name.
 - `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.

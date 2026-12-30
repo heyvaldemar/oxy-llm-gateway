@@ -64,6 +64,17 @@ def _prompt(body):
         return ""
 
 
+def _call_deltas(body, call):
+    """One delta with the whole call, or, with [split] in the prompt, two: the
+    arguments arrive in fragments."""
+    text = call["function"]["arguments"]
+    if "[split]" not in _prompt(body):
+        return [{"role": "assistant", "tool_calls": [dict(call, index=0)]}]
+    first = dict(call["function"], arguments=text[:len(text) // 2])
+    rest = {"index": 0, "function": {"arguments": text[len(text) // 2:]}}
+    return [{"role": "assistant", "tool_calls": [dict(call, index=0, function=first)]}, {"tool_calls": [rest]}]
+
+
 def _tool_call(body):
     """The tool call a prompt asks the model to make, else None. Its arguments are the JSON
     the prompt carries after args:, or the text it names after tool: and a key-shaped string
@@ -106,8 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         """A tool call as server-sent events."""
         chunks = [{"id": "chatcmpl-fake", "object": "chat.completion.chunk", "model": body.get("model", "gpt-4o-mini"),
                    "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
-                  for delta, finish in (({"role": "assistant", "tool_calls": [dict(call, index=0)]}, None),
-                                        ({}, "tool_calls"))]
+                  for delta, finish in [(part, None) for part in _call_deltas(body, call)] + [({}, "tool_calls")]]
         data = ("".join("data: %s\n\n" % json.dumps(c) for c in chunks) + "data: [DONE]\n\n").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")

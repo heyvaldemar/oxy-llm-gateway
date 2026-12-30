@@ -171,7 +171,9 @@ def test_the_row_writer_takes_out_what_postgres_refuses(monkeypatch):
 
 
 @pytest.mark.parametrize("sent,kept", [
-    ("search\x00", "search"), ("search\ud800", "search"), (None, "unknown"), ("\x00", "unknown"),
+    ("search", "search"), ("", "unknown"), (None, "unknown"),
+    ("search\x00", "[REDACTED_MALFORMED_NAME]"), ("search\ud800", "[REDACTED_MALFORMED_NAME]"),
+    ("\x00", "[REDACTED_MALFORMED_NAME]"),
 ])
 def test_a_tool_name_from_the_model_keeps_its_row(monkeypatch, sent, kept):
     from routes import proxy as p
@@ -221,3 +223,22 @@ def test_a_long_secret_in_a_tool_name_is_not_kept_by_its_start(monkeypatch, sent
         output_result=None, threat_detected=True, threat_type="jwt", privacy_mode="metadata_only",
     ))
     assert db.rows and db.rows[0]["tool_name"].startswith("[REDACTED") and len(db.rows[0]["tool_name"]) <= 128
+
+
+KEY_SHAPED = "sk-" + "proj-" + "Ab1_-" * 10  # found only where nothing runs into its start
+
+
+@pytest.mark.parametrize("sent", [
+    "call\n" + KEY_SHAPED,                                        # the control character sets it apart
+    "call\n" + KEY_SHAPED[:20] + "\x00" + KEY_SHAPED[20:],         # set apart by one, split by another
+], ids=["set_apart", "set_apart_and_split"])
+def test_a_secret_a_control_character_sets_apart_is_not_kept(monkeypatch, sent):
+    from routes import proxy as p
+
+    db = Table()
+    monkeypatch.setattr(resources, "supabase", db)
+    asyncio.run(p.log_tool_call(
+        organization_id="org-1", session_id="session-1", tool_name=sent, tool_id=None, input_parameters={},
+        output_result=None, threat_detected=True, threat_type="github_token", privacy_mode="metadata_only",
+    ))
+    assert db.rows and KEY_SHAPED[8:28] not in db.rows[0]["tool_name"]

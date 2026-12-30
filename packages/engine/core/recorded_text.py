@@ -29,13 +29,15 @@ def clean_name(name: object) -> str:
 
 
 def tool_name_for_row(name: object, redact: Callable[[str], str]) -> str:
-    """A tool's name as its row keeps it. Cleaned, then redacted, then cut: in that order,
-    so that what is searched is what would be written, and all of it."""
+    """A tool's name as its row keeps it: redacted whole, then cut. One with a control
+    character or a surrogate is not a name; a label stands for it in the row."""
     if not isinstance(name, str):
         return "unknown"
     if len(name) > SEARCHED_NAME_LIMIT:
         return "[REDACTED_LONG_NAME]"
-    return redact(_printable(name))[:TOOL_NAME_LIMIT] or "unknown"
+    if _printable(name) != name:
+        return "[REDACTED_MALFORMED_NAME]"
+    return redact(name)[:TOOL_NAME_LIMIT] or "unknown"
 
 
 def clean_text(text: str) -> str:

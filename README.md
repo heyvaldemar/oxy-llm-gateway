@@ -225,7 +225,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (917 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (1001 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -250,7 +250,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 917 offline unit tests, about ten seconds
+make test-core          # 1001 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.1.12] - 2027-01-05
+
+Secret scanning covers more of what a model returns, streamed answers reach the client and the audit log, and the audit log keeps a row in more cases. Upgrade recommended.
+
+### Security
+- A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.
+- The arguments of a streamed answer's tool calls are scanned and a finding is recorded, as for its text; each choice's text is read on its own. In an agent session a flagged call is also entered in `tool_call_logs`, without its arguments.
+- The name of a tool a model's answer calls is checked for secrets like its arguments; the tool call log and the engine log keep it as the redaction patterns leave it, or a fixed label for a name with control characters or a very long one.
+
+### Fixed
+- A request refused by the per-minute limit has its `request_logs` row.
+- A streamed request has its `request_logs` row and its reservation settled however the stream ends. A stream that ends early, with no usage reported by the provider, is counted at no less than the amount reserved for it, so a client that cuts off a short answer is charged more than the answer cost.
+- A streamed answer from a local model (`ollama/`, `vllm/`, `docker/`, `local/`) reaches the client: each server-sent event ends with a blank line, which is what clients read them by.
+- A streamed request to an Ollama server that cannot be reached is recorded as an error, and the client receives the same stream error as for other providers.
+- A request's model name is checked before the request is processed (a string of 1 to 512 characters without control characters, otherwise 400 `invalid_request`), and the audit row is written whatever the name is.
+- The audit row of a request refused before its body is parsed reads at most 1 MiB of it and keeps at most 512 characters of the model name.
+- `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.
+
+### Upgrading
+- No database change and no new setting. Upgrade with `docker compose up -d --build` (production: `docker compose -f docker-compose.prod.yml up -d --build`).
+- `ENV.example` up to 1.1.11 carried `RATE_LIMIT_PER_MINUTE=60`, and the engine did not read it. It does now. If your `packages/engine/.env` was copied from that file and `ENVIRONMENT` is not `production`, the limit per key becomes 60 a minute instead of 6000: remove the line to keep 6000.
+- A request whose model name holds a control character or is longer than 512 characters is now refused with 400.
+
 ## [1.1.11] - 2026-12-29
 
 A security fix: a secret could still reach the caller in what the gateway returns. Upgrade recommended. 1.1.10 and earlier are affected.

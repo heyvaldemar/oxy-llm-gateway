@@ -674,7 +674,7 @@ limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(
     title="Oxy Engine API", 
-    version="1.1.11",
+    version="1.1.12",
     description="""
 # Oxy Engine - AI Control Plane
 
@@ -2685,7 +2685,7 @@ async def health(request: Request):
     """
     health_status = {
         "status": "active",
-        "version": "1.1.11",
+        "version": "1.1.12",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
     

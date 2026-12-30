@@ -1534,6 +1534,47 @@ def audit_rate_limited(tenants):
     return {"ok": all(s == 429 for s in statuses), "requests": len(statuses), "statuses": statuses}
 
 
+def open_stream(tenant, content, headers=None):
+    """A streamed completion, returned once its first line has arrived."""
+    tenant.sent += 1
+    body = {"model": MODEL, "stream": True, "messages": [{"role": "user", "content": content}]}
+    req = urllib.request.Request(API + "/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + tenant.key,
+                                          **(headers or {})})
+    r = urllib.request.urlopen(req, timeout=30)
+    assert r.readline().startswith(b"data: "), "the stream did not start"
+    return r
+
+
+def audit_interrupted_streams(tenants):
+    """A stream that does not reach its end has its audit row too, and its reservation
+    is settled: one client leaves after the first chunk; another session is killed
+    while its answer flows."""
+    t = Tenant("auditstream", Decimal("1"))
+    tenants.append(t)
+    open_stream(t, "[proof:auditstream:left] [slow] talk").close()
+    agent_id, session_id = t.agent_session()
+    r = open_stream(t, "[proof:auditstream:killed] [slow] talk",
+                    {"X-Oxy-Agent-Id": agent_id, "X-Oxy-Session-Id": session_id})
+    st, _, _ = http("POST", "%s/v1/agent-sessions/%s/kill" % (API, session_id), None, {"Authorization": "Bearer " + t.key})
+    assert st == 200, "the kill was refused: %s" % st
+    r.read()
+    r.close()
+    rows = []
+    for _ in range(30):
+        rows = sorted(psql("SELECT status || ':' || threat_type || '|' || cost_usd FROM request_logs "
+                           "WHERE organization_id = '%s'" % t.org))
+        if len(rows) >= 2:
+            break
+        time.sleep(1)
+    ends = [row.split("|")[0] for row in rows]
+    cost = sum((Decimal(row.split("|")[1]) for row in rows), Decimal("0"))
+    counter = Decimal(str(spend_counter(t.project)))
+    return {"ok": ends == ["interrupted:client_disconnected", "interrupted:session_killed"]
+            and abs(counter - cost) < Decimal("0.000002"),
+            "requests": len(ends), "ends": ends, "row_costs_usd": str(cost), "spend_counter_usd": str(counter)}
+
+
 def engine_with_minute_limit(limit):
     """Recreate the engine with RATE_LIMIT_PER_MINUTE=limit ("" for its own default)."""
     compose("up", "-d", "--wait", "--no-deps", "engine", env={"PROOFS_RATE_LIMIT_PER_MINUTE": str(limit)})
@@ -1579,6 +1620,7 @@ def proof_audit(results, tenants):
             return did_not_finish(e)
     revoke = step(audit_revoke)
     limited = step(audit_rate_limited)
+    streams = step(audit_interrupted_streams)
     minute = step(audit_minute_limited)
     expected = sum(t.sent for t in tenants)
     got = None
@@ -1592,11 +1634,11 @@ def proof_audit(results, tenants):
         if got >= expected:
             break
         time.sleep(1)
-    results["audit"] = {"ok": got == expected and revoke["ok"] and limited["ok"] and minute["ok"], "requests_sent": expected,
-                        "request_log_rows": got, "rate_limited": limited, "minute_limited": minute,
+    results["audit"] = {"ok": got == expected and revoke["ok"] and limited["ok"] and streams["ok"] and minute["ok"], "requests_sent": expected,
+                        "request_log_rows": got, "rate_limited": limited, "interrupted_streams": streams, "minute_limited": minute,
                         "revoke_keeps_rows": revoke,
                         "per_proof": {t.label: t.sent for t in tenants}}
-    stopped = [s for s in (revoke, limited, minute) if not s.get("finished", True)]
+    stopped = [s for s in (revoke, limited, streams, minute) if not s.get("finished", True)]
     if stopped:
         results["audit"].update(ok=False, finished=False, raised=stopped[0]["raised"], at=stopped[0]["at"],
                                 error="; ".join(s["error"] for s in stopped))

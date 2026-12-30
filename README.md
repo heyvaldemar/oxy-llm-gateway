@@ -148,7 +148,7 @@ The same gateway code path runs against a hosted Supabase project (set `SUPABASE
 
 What the gateway does today (heuristic where noted, best-effort, no SLA); what is not wired yet is listed under [Scope and honest limitations](#scope-and-honest-limitations):
 
-- **Budgets** — a spend cap per project, reserved atomically before a request reaches a provider and settled at the real cost after it; alerts at 80, 95 and 100%: by email through SendGrid when `EMAIL_ENABLED` and `SENDGRID_API_KEY` are set, and to the organization's Slack, Discord and Zapier webhooks enabled in its notification settings (tested against a recorded webhook, not a live workspace). Agents have budget fields in the schema, but the request path enforces the project's cap only
+- **Budgets** — a spend cap per project, reserved atomically before a request reaches a provider and settled at the real cost after it (a stream that ends early, with no usage reported by the provider, is settled at no less than the amount reserved, so a client that cuts off a short answer is charged more than the answer cost); alerts at 80, 95 and 100%: by email through SendGrid when `EMAIL_ENABLED` and `SENDGRID_API_KEY` are set, and to the organization's Slack, Discord and Zapier webhooks enabled in its notification settings (tested against a recorded webhook, not a live workspace). Agents have budget fields in the schema, but the request path enforces the project's cap only
 - **Kill switch** — best-effort stop on agent sessions, blocks further requests. An MCP tool call is checked against it when the call names its session; a tool call without `agent_session_id` is not stopped, and neither is a call already sent
 - **Tool approvals** — a tool marked `requires_approval` runs only after an owner or admin of the organization approved that exact call, and once ([design and limits](docs/adr/0001-tool-approval.md)). Decisions are made on the Approvals page of the dashboard or through the API
 - **Loop detection** — heuristic detection of repeated/stuck agent calls
@@ -189,7 +189,7 @@ Oxy speaks the OpenAI API on both sides, so an inference gateway like the second
 | The kill switch stops a session | 291 requests started after `POST /v1/agent-sessions/{id}/kill` returned; 0 reached the provider; first blocked response 146 ms after the call. Another tenant's kill attempt answered 404. The killed session's row records who, when and why |
 | A local model gets the same gateway | 12 requests for `vllm/proof-model` against a $0.02 budget, at a price of $0.0055 a request that the operator sets: the server served 3, exactly what the budget buys; overspend $0, 9 answered 402. 11 secret types sent to it: 11 refused with 451, 0 reached the server, a clean control request did. A killed session's next 5 requests answered 410; 0 reached the server. No provider key is configured anywhere |
 | Each organization's requests leave with its own provider key | 80 Gemini requests alternating between two organizations, each with a Google key of its own in the vault, 40 in flight at a time: the recording fake saw 80 with the sender's own key, 0 with the other organization's and 0 with any other. With the key made a setting of the whole process again, as 1.1.1 had it, 25 of the 80 crossed |
-| A provider's failure is audited and costs no budget | 9 requests to a project with a $0.05 budget, three answered by the recording fake with HTTP 500, three with a dropped connection and three with silence: 9 `request_logs` rows with the status `error`, the project's spend counter back at $0.001425 where it was, and the budget then bought all 34 requests it buys, the 35th answered 402. With the row and the refund queued behind the error, as 1.1.3 had it, 0 rows, $0.012825 kept and 25 of the 34 bought |
+| A request the provider fails to answer is audited and costs no budget | 9 requests to a project with a $0.05 budget, three answered by the recording fake with HTTP 500, three with a dropped connection and three with silence: 9 `request_logs` rows with the status `error`, the project's spend counter back at $0.001425 where it was, and the budget then bought all 34 requests it buys, the 35th answered 402. With the row and the refund queued behind the error, as 1.1.3 had it, 0 rows, $0.012825 kept and 25 of the 34 bought |
 | An MCP server is reached only where the operator allows | 4 addresses inside the stack (the fake provider under its own name, 127.0.0.1, the metadata address 169.254.169.254, Redis) refused with 400 at registration; a URL stored before the check refused when its tool was called (502); 0 requests reached inside. The server named in `MCP_ALLOWED_HOSTS` was registered and called (200) |
 | A tool call passes its checks | 13 calls that must not run a tool: 13 answered as expected, 0 reached one; 11 calls that must run: 11 ran. 4 other spellings of a killed session's id in model requests: each answered 410, 0 reached the provider. Not part of the run named below: CI run [52345298337](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52345298337) on 2026-12-28, `main` at `d733142` |
 | A call that needs approval is sent once, and only after a person approved it | 15 calls that must not reach the tool (not yet approved, a changed parameter, the same call again, after a rejection, after an expiry, the server disabled or the session killed after the approval, and others): 0 reached it. 2 approved calls: 2 ran. 12 attempts to decide: 12 answered as expected, those of the agent, an API key, the service key, the requester and an owner of another organization refused. Ten identical calls at once after one approval: 1 reached the tool. 3 calls ran, and 3 log rows name who approved. Not part of the run named below: CI run [52425114922](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52425114922) on 2026-12-29, pull request #85 at `2f0b760` |
@@ -228,7 +228,7 @@ Every number in this table, except in a row that names its own run, comes from o
 - Frontend: Next.js 16 (App Router, Turbopack), TypeScript strict, supabase-js + `@supabase/ssr`, Radix UI primitives, Tailwind
 - Data: Postgres 16, PostgREST 12, GoTrue (Supabase Auth) v2
 - Infra: docker-compose, nginx (path adapter), Caddy for TLS
-- Tests: pytest (1034 offline tests), Playwright + Vitest on the UI
+- Tests: pytest (1042 offline tests), Playwright + Vitest on the UI
 
 ## Repository layout
 
@@ -253,7 +253,7 @@ oxy/
 ## Running the tests
 
 ```bash
-make test-core          # 1034 offline unit tests, about ten seconds
+make test-core          # 1042 offline unit tests, about ten seconds
 make test-integration   # requires a running engine + live external services
 ```
 

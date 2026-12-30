@@ -115,6 +115,24 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _send_slow_stream(self, body):
+        """A generation that goes on: a chunk every 0.2 s, for 20 s at most."""
+        chunk = {"id": "chatcmpl-fake", "object": "chat.completion.chunk", "model": body.get("model", "gpt-4o-mini"),
+                 "choices": [{"index": 0, "delta": {"content": "more words "}, "finish_reason": None}]}
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Connection", "close")  # no length: the end of the answer is the end of the connection
+        self.end_headers()
+        self.close_connection = True
+        try:
+            for _ in range(100):
+                self.wfile.write(("data: %s\n\n" % json.dumps(chunk)).encode())
+                self.wfile.flush()
+                time.sleep(0.2)
+            self.wfile.write(b"data: [DONE]\n\n")
+        except OSError:
+            pass  # the gateway stopped reading
+
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b"{}"
@@ -209,6 +227,8 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(FAIL_TIMEOUT_S)
                 self.close_connection = True
                 return
+            if body.get("stream") and "[slow]" in _prompt(body):
+                return self._send_slow_stream(body)
             call = _tool_call(body)
             if call and body.get("stream"):
                 return self._send_stream(body, call)

@@ -1375,6 +1375,27 @@ def maybe_handle_gateway_healthcheck(model: str, messages: list[dict], provider_
         return None
 
 
+_stream_settlements: set = set()  # held so that none is collected before it has run
+
+
+class SettledStreamingResponse(StreamingResponse):
+    """A stream whose row is written and reservation settled however it ends: read
+    to the end, stopped, or left by the client before or after its first chunk."""
+
+    def __init__(self, content, settle, **kwargs):
+        super().__init__(content, **kwargs)
+        self._settle = settle
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            task = asyncio.create_task(self._settle())
+            _stream_settlements.add(task)
+            task.add_done_callback(_stream_settlements.discard)
+            await asyncio.shield(task)  # a cancelled request does not cancel its row
+
+
 def audit_minute_limit(endpoint):
     """A request refused by the per-minute limit has its request_logs row too.
 
@@ -1972,124 +1993,66 @@ async def chat_completions_proxy(
             # We wrap it with DLP scanning, usage tracking, and proper cleanup
             # =================================================================
             
+            # What the stream has shown so far. settle() reads it after the last byte,
+            # or after the client is gone.
+            seen = {"content": "", "prompt_tokens": 0, "completion_tokens": 0,
+                    "started": False, "output": False, "usage": False, "end": None}
+
             async def stream_with_tracking():
                 """
                 Streaming response with:
                 1. Real-time token accumulation
-                2. DLP scanning on accumulated content
-                3. Proper usage logging on completion
-                4. Session tracking for agents
+                2. Cooperative cancellation by the kill switch
+                3. What settle() needs, kept in `seen`
                 """
-                accumulated_content = ""
-                accumulated_tool_calls = []
-                prompt_tokens = 0
-                completion_tokens = 0
-                
+                seen["started"] = True
                 try:
                     # Stream from provider
                     async for chunk in provider_instance.stream(
-                        model=model, 
-                        messages=messages, 
+                        model=model,
+                        messages=messages,
                         **provider_kwargs
                     ):
-                        # Yield SSE chunk directly
-                        yield chunk
-                        
-                        # Cooperative cancellation (kill switch). A flag that cannot
-                        # be read stops the stream too: the kill switch fails closed.
-                        if session_id:
-                            try:
-                                stop_stream = await is_session_terminated(session_id)
-                            except ControlUnavailable:
-                                stop_stream = True
-                            if stop_stream:
-                                log.info("stream_terminated_by_flag", session_id=session_id)
-                                yield "data: [DONE]\n\n"
-                                return
-                        
+                        seen["output"] = True
                         # Parse chunk for token tracking (best effort)
                         if chunk.startswith("data: ") and chunk != "data: [DONE]\n\n":
                             try:
                                 chunk_json = json.loads(chunk[6:].strip())
                                 choices = chunk_json.get("choices", [])
                                 if choices:
-                                    delta = choices[0].get("delta", {})
-                                    content = delta.get("content", "")
+                                    content = choices[0].get("delta", {}).get("content", "")
                                     if content:
-                                        accumulated_content += content
-                                    
-                                    # Track tool calls
-                                    tool_call_delta = delta.get("tool_calls", [])
-                                    if tool_call_delta:
-                                        accumulated_tool_calls.extend(tool_call_delta)
-                                
+                                        seen["content"] += content
                                 # Check for usage in final chunk
                                 usage = chunk_json.get("usage", {})
                                 if usage:
-                                    prompt_tokens = usage.get("prompt_tokens", prompt_tokens)
-                                    completion_tokens = usage.get("completion_tokens", completion_tokens)
+                                    seen["usage"] = True
+                                    seen["prompt_tokens"] = usage.get("prompt_tokens", seen["prompt_tokens"])
+                                    seen["completion_tokens"] = usage.get("completion_tokens", seen["completion_tokens"])
                             except json.JSONDecodeError:
                                 pass  # Skip malformed chunks
-                    
-                    # Estimate tokens if not provided
-                    if completion_tokens == 0 and accumulated_content:
-                        completion_tokens = max(1, len(accumulated_content) // 4)
-                    if prompt_tokens == 0:
-                        total_input = sum(len(str(m.get("content", ""))) for m in messages)
-                        prompt_tokens = max(1, total_input // 4)
-                    
-                    # Calculate cost
-                    cost = calculate_cost(model, prompt_tokens, completion_tokens)
-                    
-                    # DLP scan accumulated content (async background)
-                    content_scan = scan_content_for_dlp_threats(accumulated_content)
-                    threat_type = "none"
-                    if content_scan["threat_detected"]:
-                        threat_type = content_scan["threat_type"]
-                        log.warning("dlp_stream_threat_detected",
-                                   model=model,
-                                   threats=content_scan["details"],
-                                   session_id=session_id)
-                    
-                    # Log request (background)
-                    bt.add_task(
-                        record_request,
-                        user_id=user_id,
-                        project_id=project_id,
-                        organization_id=organization_id,
-                        api_key_id=key_data.get("key_id"),
-                        agent_id=agent_id,
-                        session_id=session_id,
-                        model=model,
-                        provider=provider_name,
-                        status="success",
-                        threat="safe" if threat_type == "none" else "stream_threat",
-                        threat_type=threat_type,
-                        prompt_tokens=prompt_tokens,
-                        completion_tokens=completion_tokens,
-                        cost=cost,
-                        subscription_id=subscription_id,
-                        reserved_amount=reservation_amount,
-                        cache_hit=False,
-                        cost_tags={"agent_id": agent_id, "project_id": project_id} if agent_id else {"project_id": project_id},
-                        privacy_mode=privacy_mode,
-                        prompt_text=json.dumps(messages),
-                        response_text=accumulated_content,
-                        latency_ms=int((time.monotonic() - request_start_ms) * 1000),
-                    )
-                    
-                    # First request ceremony
-                    bt.add_task(check_and_celebrate_first_request, user_id, cost, model)
-                    
-                    log.info("stream_complete",
-                            model=model,
-                            prompt_tokens=prompt_tokens,
-                            completion_tokens=completion_tokens,
-                            cost=float(cost))
-                    
+
+                        # Yield SSE chunk directly
+                        yield chunk
+
+                        # Cooperative cancellation (kill switch). A flag that cannot
+                        # be read stops the stream too: the kill switch fails closed.
+                        if session_id:
+                            try:
+                                stopped = "session_killed" if await is_session_terminated(session_id) else None
+                            except ControlUnavailable:
+                                stopped = "kill_switch_unavailable"
+                            if stopped:
+                                log.info("stream_terminated_by_flag", session_id=session_id)
+                                seen["end"] = stopped
+                                yield "data: [DONE]\n\n"
+                                return
+
+                    seen["end"] = "complete"
                 except Exception as stream_error:
-                    log.error("stream_failed", 
-                             model=model, 
+                    seen["end"] = "failed"
+                    log.error("stream_failed",
+                             model=model,
                              error=str(stream_error)[:200])
                     # Yield error as SSE event
                     error_event = {
@@ -2101,41 +2064,79 @@ async def chat_completions_proxy(
                     }
                     yield f"data: {json.dumps(error_event)}\n\n"
                     yield "data: [DONE]\n\n"
-                    
-                    # Log error
-                    bt.add_task(
-                        record_request,
-                        user_id=user_id,
-                        project_id=project_id,
-                        organization_id=organization_id,
-                        api_key_id=key_data.get("key_id"),
-                        agent_id=agent_id,
-                        session_id=session_id,
-                        model=model,
-                        provider=provider_name,
-                        status="error",
-                        threat="safe",
-                        threat_type="none",
-                        prompt_tokens=0,
-                        completion_tokens=0,
-                        cost=Decimal("0"),
-                        subscription_id=subscription_id,
-                        reserved_amount=reservation_amount,
-                        cache_hit=False,
-                        cost_tags={"agent_id": agent_id, "project_id": project_id} if agent_id else {"project_id": project_id},
-                        privacy_mode=privacy_mode,
-                        prompt_text=json.dumps(messages),
-                        response_text=None,
-                        latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+
+            async def settle():
+                """The request's row and its reservation, however the stream ended."""
+                end = seen["end"] or "client_disconnected"
+                row = dict(
+                    user_id=user_id, project_id=project_id, organization_id=organization_id,
+                    api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
+                    model=model, provider=provider_name, subscription_id=subscription_id,
+                    reserved_amount=reservation_amount, cache_hit=False,
+                    cost_tags={"agent_id": agent_id, "project_id": project_id} if agent_id else {"project_id": project_id},
+                    privacy_mode=privacy_mode, prompt_text=json.dumps(messages),
+                    latency_ms=int((time.monotonic() - request_start_ms) * 1000),
+                )
+                if end == "failed" and not seen["output"]:
+                    # The provider answered with an error and produced nothing.
+                    await record_request(
+                        **row, status="error", threat="safe", threat_type="none",
+                        prompt_tokens=0, completion_tokens=0, cost=Decimal("0"), response_text=None,
                     )
-            
+                    return
+
+                content = seen["content"]
+                prompt_tokens, completion_tokens = seen["prompt_tokens"], seen["completion_tokens"]
+                # Estimate tokens if not provided. A stream that never started asked the
+                # provider for nothing and costs nothing.
+                if completion_tokens == 0 and content:
+                    completion_tokens = max(1, len(content) // 4)
+                if prompt_tokens == 0 and seen["started"]:
+                    total_input = sum(len(str(m.get("content", ""))) for m in messages)
+                    prompt_tokens = max(1, total_input // 4)
+                cost = calculate_cost(model, prompt_tokens, completion_tokens)
+                # A stream cut before the provider said what it used may have generated more
+                # than arrived here: it is not charged less than what was reserved for it.
+                if end != "complete" and seen["started"] and not seen["usage"]:
+                    cost = max(cost, reservation_amount or Decimal("0"))
+
+                # DLP scan of what was streamed
+                content_scan = scan_content_for_dlp_threats(content)
+                threat_type = "none"
+                if content_scan["threat_detected"]:
+                    threat_type = content_scan["threat_type"]
+                    log.warning("dlp_stream_threat_detected",
+                               model=model,
+                               threats=content_scan["details"],
+                               session_id=session_id)
+                threat = "safe" if threat_type == "none" else "stream_threat"
+                status = {"complete": "success", "failed": "error"}.get(end, "interrupted")
+                if status == "interrupted" and threat_type == "none":
+                    threat_type = end
+
+                await record_request(
+                    **row, status=status,
+                    threat=threat, threat_type=threat_type, prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens, cost=cost, response_text=content,
+                )
+                if end == "complete":
+                    # First request ceremony
+                    await check_and_celebrate_first_request(user_id, cost, model)
+                log.info("stream_complete",
+                        model=model,
+                        end=end,
+                        prompt_tokens=prompt_tokens,
+                        completion_tokens=completion_tokens,
+                        cost=float(cost))
+
             # Return streaming response
             try:
                 await increment_org_monthly_usage(organization_id)
             except Exception:
                 log.warn("usage_increment_failed_soft", organization_id=organization_id)
-            return StreamingResponse(
+            return SettledStreamingResponse(
                 stream_with_tracking(),
+                settle=settle,
                 media_type="text/event-stream",
                 headers={
                     "Cache-Control": "no-cache",

@@ -1,0 +1,7 @@
+# CI only: a runner's own proxy can hold 127.0.0.2:443 (https://github.com/actions/runner-images/issues/15496).
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:443:443/udp"

@@ -50,6 +50,7 @@ script exits non-zero.
                 cascades: the key's audit rows go with it (1.0.2 and before)
   audit_429     a request refused by the burst limit gets no audit row
   audit_minute  a request refused by the per-minute limit gets no audit row
+  audit_stream  a stream that does not reach its end has no row and keeps its reservation
 
 Run against a stack started with proofs/docker-compose.proofs.yml. The compose
 command is taken from OXY_COMPOSE (default: the two files from the repo root).
@@ -440,6 +441,14 @@ PLANTS = {
         "edits": [("routes/proxy.py",
                    "        if exc.status_code == 429:\n            await record_blocked_request(\n",
                    "        if False:  # PLANTED VIOLATION: no audit row for a 429\n            await record_blocked_request(\n")],
+    },
+    "audit_stream": {
+        "proof": "audit", "run": "audit",
+        "edits": [("routes/proxy.py",
+                   '                end = seen["end"] or "client_disconnected"\n',
+                   '                end = seen["end"] or "client_disconnected"\n'
+                   '                if end not in ("complete", "failed"):\n'
+                   '                    return  # PLANTED VIOLATION: a stream that did not end has no row\n')],
     },
     "audit_minute": {
         "proof": "audit", "run": "audit",

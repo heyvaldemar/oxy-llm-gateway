@@ -109,9 +109,9 @@ def rows(r, plants):
         lim, rev = a.get("rate_limited") or {}, a.get("revoke_keeps_rows") or {}
         minute = a.get("minute_limited") or {}
         rows.append(("audit", "Audit", "%s requests sent (%s refused by the burst limit; at 60 a minute the 60th of one key answered %s and %s after it "
-                     "were refused, each with its row), %s request_logs rows; "
+                     "were refused, each with its row; %s streams cut short, each with its row), %s request_logs rows; "
                      "a dashboard revoke kept %s of the key's %s rows"
-                     % (a.get("requests_sent"), lim.get("requests"), minute.get("status_of_60th"), minute.get("refused_rows"),
+                     % (a.get("requests_sent"), lim.get("requests"), minute.get("status_of_60th"), minute.get("refused_rows"), (a.get("interrupted_streams") or {}).get("requests"),
                         a.get("request_log_rows"),
                         rev.get("rows_after_revoke"), rev.get("rows_before_revoke")), a["ok"]))
 

@@ -179,17 +179,17 @@ jobs:
           nohup python3 -m http.server 54321 --directory "$RUNNER_TEMP/stand-in" > "$RUNNER_TEMP/stand-in.log" 2>&1 &
 
       - name: The Caddyfile is one Caddy accepts
-        run: docker compose -f docker-compose.prod.yml run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+        run: docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
       - name: DEPLOY.md, step 5
-        run: docker compose -f docker-compose.prod.yml up -d --build
+        run: docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml up -d --build
 
       - name: The dashboard and the API answer under the domain
         run: |
           # On localhost Caddy signs with a CA of its own: trust that one.
           ca="$RUNNER_TEMP/caddy-root.crt"
           for i in $(seq 1 30); do
-            docker compose -f docker-compose.prod.yml cp caddy:/data/caddy/pki/authorities/local/root.crt "$ca" && break
+            docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml cp caddy:/data/caddy/pki/authorities/local/root.crt "$ca" && break
             sleep 2
           done
           get() { curl -s --cacert "$ca" --retry 20 --retry-delay 3 --retry-all-errors -o "$RUNNER_TEMP/body" -w "$2" "$1"; }
@@ -209,14 +209,14 @@ jobs:
       - name: Every worker reaches the database from its network
         run: |
           for worker in logs budget webhook-retry cost-anomaly intelligence anomaly; do
-            docker compose -f docker-compose.prod.yml run --rm --no-deps -T "worker-$worker" \
+            docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml run --rm --no-deps -T "worker-$worker" \
               python -c "import os, httpx; httpx.get(os.environ['SUPABASE_URL'] + '/rest/v1/', timeout=5)"
             echo "worker-$worker reaches it"
           done
 
       - name: The browser's settings are in the dashboard's image, the service_role key is not
         run: |
-          docker compose -f docker-compose.prod.yml exec -T ui grep -rqF ci-build-placeholder .next/static
+          docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml exec -T ui grep -rqF ci-build-placeholder .next/static
           found=0
           docker run --rm --entrypoint grep oxy-ui:latest -rqF ci-service-role-canary /app || found=$?
           if [ "$found" != 1 ]; then echo "FAIL: grep for the service_role key ended with $found, not 1 (not found)"; exit 1; fi
@@ -227,8 +227,8 @@ jobs:
         if: failure()
         run: |
           sudo ss -H -ltnup 'sport = :443 or sport = :80'
-          docker compose -f docker-compose.prod.yml ps -a
-          docker compose -f docker-compose.prod.yml logs --no-color --tail 100
+          docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml ps -a
+          docker compose -f docker-compose.prod.yml -f .github/compose.ci-loopback.yml logs --no-color --tail 100
 
   stack:
     name: docker compose up, end to end

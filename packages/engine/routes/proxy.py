@@ -81,7 +81,7 @@ from security_utils import log_error_safe, provider_error_log_fields
 from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
-from core.recorded_text import MODEL_NAME_LIMIT, clean_name, tool_name_for_row
+from core.recorded_text import MODEL_NAME_LIMIT, clean_name, name_forms, tool_name_for_row
 from core.redaction import as_searched, redact_arguments, redact_call_arguments
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
@@ -1004,9 +1004,11 @@ def scan_tool_call_for_secrets(tool_call: dict) -> dict:
     if not tool_call:
         return {"threat_detected": False, "threat_type": "none", "threat_count": 0, "details": []}
     
-    arguments = tool_call.get("function", {}).get("arguments", "")
+    function = tool_call.get("function", {})
+    # The name is the model's text too: searched here, before anything stands in for it.
+    texts = [as_searched(function.get("arguments", "")), *name_forms(function.get("name"))]
 
-    return scan_for_secrets([{"content": as_searched(arguments)}])
+    return scan_for_secrets([{"content": text} for text in texts])
 
 
 def collect_tool_fragments(calls: dict, choice: str, delta: dict) -> None:
@@ -1332,6 +1334,7 @@ async def log_tool_call(
 
     The arguments and the result follow the privacy mode (core/tool_call_log).
     """
+    name = tool_name_for_row(tool_name, redact_secrets)  # the model wrote it
     try:
         await write_tool_call_log(
             privacy_mode=privacy_mode or await _load_org_privacy_mode(organization_id),
@@ -1340,7 +1343,7 @@ async def log_tool_call(
             redact=redact_secrets,
             organization_id=organization_id,
             agent_session_id=session_id,
-            tool_name=tool_name_for_row(tool_name, redact_secrets),  # the model wrote it
+            tool_name=name,
             tool_id=tool_id,
             threat_detected=threat_detected,
             threat_type=threat_type,
@@ -1351,7 +1354,7 @@ async def log_tool_call(
             error_message=error_message,
         )
     except Exception as e:
-        log_error_safe(log, "log_tool_call_failed", e, tool_name=tool_name)
+        log_error_safe(log, "log_tool_call_failed", e, tool_name=name)
 
 
 def maybe_handle_gateway_healthcheck(model: str, messages: list[dict], provider_kwargs: dict):
@@ -2250,7 +2253,7 @@ async def chat_completions_proxy(
                     if tc_dlp["threat_detected"]:
                         tool_call_threats.extend(tc_dlp["details"])
                         log.warning("dlp_tool_call_threat",
-                                   tool_name=tc.get("function", {}).get("name"),
+                                   tool_name=tool_name_for_row(tc.get("function", {}).get("name"), redact_secrets),
                                    threats=tc_dlp["details"],
                                    session_id=session_id)
                         

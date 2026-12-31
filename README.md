@@ -53,7 +53,7 @@ oxy() { printf 'header = "Authorization: Bearer %s"\n' "$OXY_API_KEY" | curl --c
 oxy -X POST http://localhost:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-4.1-mini",
+    "model": "gpt-6-luna",
     "messages": [{"role": "user", "content": "hello"}]
   }'
 ```
@@ -83,19 +83,19 @@ oxy() { printf 'header = "Authorization: Bearer %s"\n' "$OXY_API_KEY" | curl --c
 # 1. A request through the gateway; the fake provider answers
 oxy -s -w '\nHTTP %{http_code}\n' localhost:8000/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"hello"}]}'
+  -d '{"model":"gpt-6-luna","messages":[{"role":"user","content":"hello"}]}'
 
 # 2. The same request carrying a GitHub token, made up on the spot: DLP refuses it (451)
 oxy -s -w '\nHTTP %{http_code}\n' localhost:8000/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"deploy with ghp_'"$(openssl rand -hex 18)"'"}]}'
+  -d '{"model":"gpt-6-luna","messages":[{"role":"user","content":"deploy with ghp_'"$(openssl rand -hex 18)"'"}]}'
 
 # 3. Kill the demo agent session, then send one more request in it (410)
 oxy -s -w '\nHTTP %{http_code}\n' -X POST localhost:8000/v1/agent-sessions/$OXY_SESSION_ID/kill
 oxy -s -w '\nHTTP %{http_code}\n' localhost:8000/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -H "X-Oxy-Agent-Id: $OXY_AGENT_ID" -H "X-Oxy-Session-Id: $OXY_SESSION_ID" \
-  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"next step"}]}'
+  -d '{"model":"gpt-6-luna","messages":[{"role":"user","content":"next step"}]}'
 ```
 <!-- codespace-requests:end -->
 

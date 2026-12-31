@@ -18,6 +18,7 @@ NAMES = {
     "plainly_a_key": (KEY, "[REDACTED_OPENAI_KEY]"),
     "long": ("a" * 9000 + " " + KEY, LABEL),
     "still_found_once_redacted": ("a@example.com api_key=Abcdef123456", LABEL),
+    "half_redacted": (KEY + "@example.com api_key=Abcdef123456", LABEL),
 }
 
 
@@ -51,12 +52,12 @@ def answer(gateway, monkeypatch):  # noqa: F811
     monkeypatch.setattr(p, "write_tool_call_log", write)
     monkeypatch.setattr(p, "log", log)
 
-    def ask(name, stream):
-        call = {"id": "call_1", "type": "function", "function": {"name": name, "arguments": "{}"}}
+    def ask(name, stream, arguments="{}"):
+        call = {"id": "call_1", "type": "function", "function": {"name": name, "arguments": arguments}}
         g = gateway(200, {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [call]}}],
                           "usage": {"prompt_tokens": 1, "completion_tokens": 1}})
         if stream:
-            g.upstream.stream = lambda *args, **kwargs: Stream([fragment("{}", name=name)])
+            g.upstream.stream = lambda *args, **kwargs: Stream([fragment(arguments, name=name)])
         r = g.client.post("/v1/chat/completions",
                           json={"model": MODEL, "messages": [{"role": "user", "content": "hello"}], "stream": stream},
                           headers={"Authorization": "Bearer oxy_live_test"})
@@ -77,6 +78,14 @@ def test_a_key_in_a_tool_name_is_a_finding_and_is_not_written(answer, name, kept
     named = [kwargs["tool_name"] for _, kwargs in log.entries if "tool_name" in kwargs]
     assert named == [kept]
     assert KEY[8:28] not in json.dumps([(args, kwargs) for args, kwargs in log.entries], default=str)
+
+
+@pytest.mark.parametrize("stream", [False, True], ids=["answer", "stream"])
+def test_a_key_setting_in_a_name_is_not_written_when_the_rest_is_in_the_arguments(answer, stream):
+    row, written, log = answer("send api_key=Abcdef123456", stream, arguments='{"to": "a@example.com"}')
+    [call] = written
+    assert call["threat_detected"] is True and call["tool_name"] == LABEL
+    assert "Abcdef123456" not in json.dumps([(args, kwargs) for args, kwargs in log.entries], default=str)
 
 
 def test_the_label_is_one_and_says_nothing_of_the_name():

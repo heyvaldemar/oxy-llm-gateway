@@ -822,6 +822,9 @@ async def check_and_celebrate_first_request(user_id: str, cost: Decimal, model: 
 # Every request is scanned, in every environment.
 # ============================================================================
 
+API_KEY_SETTING = r"api_key\s*=\s*[A-Za-z0-9_\-]{8,}"
+
+
 def scan_for_secrets(messages: list) -> dict:
     """
     Scan messages for sensitive data (API keys, secrets, PII).
@@ -861,7 +864,7 @@ def scan_for_secrets(messages: list) -> dict:
     # pattern restarted at every character of a long run ('%' * n): quadratic, and
     # 200,000 characters held the event loop for about 45 s (tests/test_dlp_linear.py).
     email_matches = re.findall(EMAIL_PATTERN, all_content)
-    api_key_like_matches = re.findall(r"api_key\s*=\s*[A-Za-z0-9_\-]{8,}", all_content, re.IGNORECASE)
+    api_key_like_matches = re.findall(API_KEY_SETTING, all_content, re.IGNORECASE)
     if email_matches and api_key_like_matches:
         threat_detected = True
         threat_types.extend(["email", "api_key_like"])
@@ -913,10 +916,12 @@ def redact_secrets(content: str) -> str:
 
 
 def redact_tool_name(name: str) -> str:
-    """A tool's name with its secrets replaced, or the label when the search still finds
-    something in what is left."""
+    """A tool's name with its secrets replaced, or the label when what is left still holds
+    a finding or an `api_key=` value."""
     redacted = redact_secrets(name)
-    return UNFIT_NAME if scan_for_secrets([{"content": redacted}])["threat_detected"] else redacted
+    left = (scan_for_secrets([{"content": redacted}])["threat_detected"]
+            or re.search(API_KEY_SETTING, redacted, re.IGNORECASE))
+    return UNFIT_NAME if left else redacted
 
 
 # ============================================================================

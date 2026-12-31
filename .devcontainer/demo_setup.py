@@ -18,6 +18,9 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "proofs"))
+from example_models import MODEL  # noqa: E402
+
 API, SUPA = "http://localhost:8000", "http://localhost:8080"
 
 
@@ -61,7 +64,7 @@ def main(out):
                  {"apikey": service, "Authorization": "Bearer " + service, "Prefer": "return=minimal"})
     if st not in (200, 204):
         sys.exit("setting the budget failed: HTTP %s" % st)
-    st, agent = call("POST", API + "/v1/agents", {"name": "demo-agent", "project_id": project, "default_model": "gpt-4o-mini"}, auth)
+    st, agent = call("POST", API + "/v1/agents", {"name": "demo-agent", "project_id": project, "default_model": MODEL}, auth)
     if st not in (200, 201):
         sys.exit("creating the agent failed: HTTP %s" % st)
     agent_id = (agent.get("agent") or agent)["id"]

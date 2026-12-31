@@ -34,7 +34,7 @@ Read before upgrading, the way requests are priced changed:
 - Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call, of a model's name and of the response cache under the privacy mode: 47 planted violations, up from 42. Every proof held and every violation was caught in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431); the proof of the cache, added after that run, held and caught its violation in [CI run 52880129047](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52880129047).
 - The `budget` proof also sends a request too large for its budget, and a planted violation that ignores the request's size makes 48.
 - `status.json` names the secret types the DLP proof sent (`dlp.secret_type_names`), next to their count.
-- 1156 offline engine tests.
+- 1157 offline engine tests.
 - A planted violation now has three outcomes: caught, missed, or the proof did not finish. A proof that raises reaches no verdict, fails the run under that name with the end of its error output, and no longer stops the proofs after it. The public summary and the status page name only what raised and where; keys and tokens are removed from the error and the traceback the run keeps.
 - The proofs, the recording fake provider, the Codespaces demo and the commands in the README and the scripts use current models (`gpt-6-luna`, `gemini-3.8-flash`), the first two named once in `proofs/example_models.py`. The healthcheck prompt the scripts send stays on `gpt-4.1-mini`, the one model the gateway answers it for without calling a provider. The workshop keeps the models of the release it checks out.
 

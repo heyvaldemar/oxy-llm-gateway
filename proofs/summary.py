@@ -87,6 +87,12 @@ def rows(r, plants):
                      % (len(settings), sum(s.get("rows", 0) for s in settings), sum(s.get("rows_with_content", 0) for s in settings),
                         sum(s.get("rows_with_the_canary", 0) for s in settings),
                         sum(s.get("approval_requests_keeping_the_arguments", 0) for s in settings)), x["ok"]))
+    if "cachemode" in r:
+        x = r["cachemode"]
+        kept, zero, purge = (x.get(k) or {} for k in ("metadata_only", "zero_prompt_logging", "purge"))
+        rows.append(("cachemode", "Response cache and privacy mode", "a temperature-0 request sent twice: %s provider call in metadata_only; %s calls for the same two after the switch to zero_prompt_logging, with %s new cache entries; the documented delete line left %s entries and %s files naming the cache"
+                     % (kept.get("provider_calls"), zero.get("provider_calls_for_the_cached_question"), zero.get("new_entries"),
+                        purge.get("entries_after"), purge.get("files_naming_the_cache_after")), x["ok"]))
     if "tenancy" in r:
         t = r["tenancy"]
         rows.append(("tenancy", "Tenancy", "%s requests with another tenant's agent and session ids: %s refused, %s reached the provider"

@@ -11,10 +11,11 @@ A tool that needs approval now runs: once, for the exact call a person approved.
 - A request waits 1 hour; an approval has to be used within 10 minutes; a rejection holds for 1 hour; a session holds at most 20 waiting requests (429).
 - The tool call log has a row for a call that was sent or refused; the row of an approved call is written before it is sent and names who approved it. A session's view lists `approvals` and `tool_calls` apart.
 - A database trigger records every change of an approval requirement, also one made around the engine.
-- A new proof, `approval`, makes 17 proofs; 19 new planted violations make 61. 1122 offline engine tests.
+- A new proof, `approval`, makes 17 proofs; 19 new planted violations make 61. The `cachemode` proof and its planted violation make 18 and 62. 1127 offline engine tests.
 - A planted violation now has three outcomes: caught, missed, or the proof did not finish. A proof that raises reaches no verdict, fails the run under that name with the end of its error output, and no longer stops the proofs after it. The public summary and the status page name only what raised and where; keys and tokens are removed from the error and the traceback the run keeps.
 
 ### Fixed
+- The response cache follows the privacy mode. In `zero_prompt_logging` nothing is written to it and nothing is served from it, also when the organization's mode cannot be read. In `metadata_only` (the default) and `debug_full` it works as before. Entries made earlier expire on their own within 7 days; to delete them at once: `docker compose exec redis sh -c 'export REDISCLI_AUTH="$REDIS_PASSWORD"; redis-cli --scan --pattern "response_cache:*" | xargs -r redis-cli del; redis-cli bgrewriteaof; redis-cli bgsave schedule'`.
 - A request refused by the per-minute limit has its `request_logs` row.
 - A request's model name is checked before the request is processed (a string of 1 to 512 characters without control characters, otherwise 400 `invalid_request`), and the audit row is written whatever the name is. The name of a tool a model's answer calls is checked for secrets like its arguments; the tool call log and the engine log keep it redacted, or a fixed label for a name with control characters, a very long one, or one where a finding is left after redaction.
 - A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.

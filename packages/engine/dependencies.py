@@ -30,10 +30,10 @@ from security_utils import (
 # THE DATABASE'S ERRORS IN THE LOG
 # ============================================================================
 
-async def load_org_privacy_mode(org_id: str) -> str:
-    """Fetch organization privacy_mode (defaults to metadata_only)."""
+async def load_org_privacy_mode(org_id: str, unknown: str | None = DEFAULT_MODE) -> str | None:
+    """Fetch organization privacy_mode; `unknown` (metadata_only by default) when it cannot be read."""
     if getattr(resources, "http_client", None) is None:
-        return DEFAULT_MODE
+        return unknown
     try:
         res = await resources.http_client.get(
             f"{SUPABASE_URL}/rest/v1/organizations",
@@ -50,7 +50,7 @@ async def load_org_privacy_mode(org_id: str) -> str:
             return rows[0].get("privacy_mode") or DEFAULT_MODE
     except Exception as e:
         log_error_safe(log, "org_privacy_fetch_failed", e, organization_id=org_id)
-    return DEFAULT_MODE
+    return unknown
 
 
 async def db_error_log_fields(response, organization_id: str | None = None) -> dict:

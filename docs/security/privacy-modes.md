@@ -3,8 +3,8 @@
 Oxy supports configurable logging modes to control what is stored. Defaults are metadata-focused; text logging is opt-in for debugging.
 
 ## Modes
-- **zero_prompt_logging**: Only metadata (timestamps, counts, latency, tags). No prompt/response text stored.
-- **metadata_only**: Extended metadata; still no prompt/response text.
+- **zero_prompt_logging**: Only metadata (timestamps, counts, latency, tags). Request logs hold no prompt or response text, and the response cache is off. What is kept in every mode is listed below.
+- **metadata_only** (the default): Extended metadata; still no prompt or response text in the logs. The response cache is on and holds whole answers (below).
 - **debug_full**: May log prompts/responses for troubleshooting. Requires `OXY_DEBUG_FULL_LOGS` enabled and explicit privacy_mode=debug_full; use only in non-sensitive contexts.
 
 ## Tool calls in the audit log
@@ -16,6 +16,9 @@ Two places keep content of a run whatever the mode, because they are there to be
 - An agent session keeps what your own code writes on it: `name`, `initial_context` and `metadata` when the session is opened, `final_output` when it is completed. They are your record of the run; the gateway copies no traffic into them.
 
 Put nothing into them that the mode is meant to keep out of your database.
+
+### The response cache
+A third place holds content, in every mode but `zero_prompt_logging`. A request that is not streamed and has `temperature` 0 has its whole answer kept in Redis for 7 days, compressed, not encrypted, under a `response_cache:` key, and the same request from the same organization is answered from it. The request itself is kept only as a hash, in that key. In `zero_prompt_logging` nothing is written to the cache and nothing is served from it, entries made before the switch included; they expire on their own.
 
 ## Provider and database errors in the engine's log
 When a provider answers a request with an error, the engine's log line carries the HTTP status and a redacted message. The body of the answer is the provider's own free text and can echo part of the request, so it is logged only in `debug_full` with `OXY_DEBUG_FULL_LOGS` enabled, and then without the provider's key. In `zero_prompt_logging` and `metadata_only` the body is not logged. This holds for the Anthropic, OpenAI and Google adapters and for the request path that catches their errors; `tests/test_provider_error_bodies_privacy.py` plants a canary in the body of each and fails if it reaches a log line.

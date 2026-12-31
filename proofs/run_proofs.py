@@ -982,6 +982,73 @@ return out
 """
 
 
+# The line CHANGELOG 1.1.12 gives for deleting cached answers at once, as written there.
+CACHE_PURGE = ('export REDISCLI_AUTH="$REDIS_PASSWORD"; redis-cli --scan --pattern "response_cache:*" '
+               '| xargs -r redis-cli del; redis-cli bgrewriteaof; redis-cli bgsave schedule')
+
+
+def cache_entries():
+    return len([k for k in redis_cli("--scan", "--pattern", "response_cache:*").splitlines() if k.strip()])
+
+
+def files_naming_the_cache():
+    """The files Redis keeps on disk that still name a cache entry."""
+    r = compose("exec", "-T", "redis", "sh", "-c",
+                "grep -l response_cache /data/appendonlydir/* /data/dump.rdb", check=False)
+    return r.stdout.split()
+
+
+def proof_cachemode(results, tenants):
+    """The response cache keeps whole answers, so it follows the organization's privacy mode.
+    In metadata_only a repeated temperature-0 request is answered from it. After the switch to
+    zero_prompt_logging the entry made before is not served and nothing new is written. The
+    line that deletes earlier entries at once leaves none in Redis or in its files. Up to
+    1.1.11 the mode was not looked at."""
+    t = Tenant("cachemode", Decimal("0"))
+    tenants.append(t)
+
+    def twice(question):
+        statuses = []
+        for _ in range(2):
+            status, _, _ = http("POST", API + "/v1/chat/completions",
+                                {"model": MODEL, "temperature": 0, "messages": [{"role": "user", "content": question}]},
+                                {"Authorization": "Bearer " + t.key})
+            statuses.append(status)
+            t.sent += 1
+        return statuses
+
+    def reached(question):
+        return sum(1 for r in fake_requests() if question in json.dumps(r))
+
+    fake_reset()
+    before, cached = cache_entries(), "cache-" + uuid.uuid4().hex
+    statuses = twice(cached)
+    kept = {"provider_calls": reached(cached), "new_entries": cache_entries() - before}
+    psql("UPDATE organizations SET privacy_mode = 'zero_prompt_logging' WHERE id = '%s'" % t.org)
+    before, fresh = cache_entries(), "cache-" + uuid.uuid4().hex
+    statuses += twice(cached) + twice(fresh)
+    zero = {"provider_calls_for_the_cached_question": reached(cached) - kept["provider_calls"],
+            "provider_calls_for_a_new_question": reached(fresh), "new_entries": cache_entries() - before}
+
+    files_before = files_naming_the_cache()
+    compose("exec", "-T", "redis", "sh", "-c", CACHE_PURGE)
+    for _ in range(30):  # Redis rewrites its files in the background
+        files_after = files_naming_the_cache()
+        if not files_after:
+            break
+        time.sleep(1)
+    purge = {"files_naming_the_cache_before": len(files_before), "entries_after": cache_entries(),
+             "files_naming_the_cache_after": len(files_after)}
+
+    ok = (statuses == [200] * 6 and kept == {"provider_calls": 1, "new_entries": 1}
+          and zero == {"provider_calls_for_the_cached_question": 2, "provider_calls_for_a_new_question": 2,
+                       "new_entries": 0}
+          and purge["files_naming_the_cache_before"] > 0 and purge["entries_after"] == 0
+          and purge["files_naming_the_cache_after"] == 0)
+    results["cachemode"] = {"ok": ok, "statuses": statuses, "metadata_only": kept, "zero_prompt_logging": zero,
+                            "purge": purge}
+
+
 def proof_keys(results, tenants):
     """No tenant API key is in Redis: not in a key name, not in a value."""
     names = [n for n in redis_cli("--scan").splitlines() if n.strip()]
@@ -1701,9 +1768,9 @@ def proof_audit(results, tenants):
 PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local": proof_local,
           "providerkeys": proof_providerkeys, "providererrors": proof_providererrors, "mcp": proof_mcp, "mcpaccess": proof_mcpaccess, "approval": proof_approval,
           "toolanswers": proof_toolanswers,
-          "toollog": proof_toollog, "tenancy": proof_tenancy,"revoke": proof_revoke, "failclosed": proof_failclosed, "surface": proof_surface,
+          "toollog": proof_toollog, "cachemode": proof_cachemode, "tenancy": proof_tenancy,"revoke": proof_revoke, "failclosed": proof_failclosed, "surface": proof_surface,
           "keys": proof_keys}
-ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "mcpaccess", "approval", "toolanswers", "toollog", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
+ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "mcpaccess", "approval", "toolanswers", "toollog", "cachemode", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
 
 
 KEY_SHAPES = re.compile(

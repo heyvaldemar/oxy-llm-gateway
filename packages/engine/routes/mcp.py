@@ -40,7 +40,7 @@ from core.tool_call_log import write_tool_call_log
 from core.control import ControlUnavailable, canonical_uuid, check_execution_allowed
 from core.outbound_url import OutboundURLRefused, check_outbound_url, joined
 from core.notify_channels import SLACK_PREFIX
-from routes.proxy import AgentContextRefused, resolve_agent_context
+from routes.proxy import STOPPED_SESSION_HINT, AgentContextRefused, resolve_agent_context
 import re
 
 # ============================================================================
@@ -333,7 +333,10 @@ async def _check_agent_session(session_id: Optional[str], organization_id: str) 
         return await resolve_agent_context({"x-oxy-session-id": session_id}, organization_id)
     except AgentContextRefused as e:
         message = "agent_session_id must be a UUID." if e.code == "invalid_agent_header" else e.message
-        raise ToolCallRefused(status_code=e.status_code, detail={"code": e.code, "message": message})
+        detail = {"code": e.code, "message": message}
+        if e.hint:
+            detail["hint"] = e.hint
+        raise ToolCallRefused(status_code=e.status_code, detail=detail)
     except ControlUnavailable:
         raise ToolCallRefused(status_code=503, detail={
             "code": "kill_switch_unavailable",

@@ -1153,14 +1153,20 @@ SESSION_CONTEXT_TTL_SECONDS = 30
 AGENT_OWNER_TTL_SECONDS = 300
 
 
+# What the caller of a stopped session is told.
+STOPPED_SESSION_HINT = ("This session was stopped. Do not retry, and do not open a new session: "
+                        "contact your operator.")
+
+
 class AgentContextRefused(Exception):
     """A request whose agent or session headers the gateway will not serve."""
 
-    def __init__(self, status_code: int, code: str, message: str):
+    def __init__(self, status_code: int, code: str, message: str, hint: Optional[str] = None):
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.hint = hint
 
 
 async def _session_row_from_db(session_id: str) -> Optional[dict]:
@@ -1305,8 +1311,8 @@ async def resolve_agent_context(request_headers: dict, organization_id: str) -> 
             log.warning("agent_session_killed", session_id=session_id)
             raise AgentContextRefused(
                 410, "session_terminated",
-                f"Agent session {session_id} has been terminated. Create a new session with "
-                "POST /v1/agents/{agent_id}/sessions; do not retry with this session_id.",
+                f"Agent session {session_id} has been terminated.",
+                hint=STOPPED_SESSION_HINT,
             )
     else:
         owner = await _agent_owner(agent_id)
@@ -1609,8 +1615,9 @@ async def chat_completions_proxy(
     try:
         agent_context = await resolve_agent_context(dict(request.headers), organization_id)
     except (AgentContextRefused, ControlUnavailable) as e:
+        hint = None
         if isinstance(e, AgentContextRefused):
-            status, code, message = e.status_code, e.code, e.message
+            status, code, message, hint = e.status_code, e.code, e.message, e.hint
         else:
             status, code = 503, "kill_switch_unavailable"
             message = "The kill switch cannot be checked right now; the request is refused."
@@ -1619,7 +1626,10 @@ async def chat_completions_proxy(
             request_start_ms=request_start_ms,
             agent_id=request.headers.get("x-oxy-agent-id"), session_id=request.headers.get("x-oxy-session-id"),
         )
-        return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
+        error = {"code": code, "message": message}
+        if hint:
+            error["hint"] = hint
+        return JSONResponse(status_code=status, content={"error": error})
     agent_id = agent_context.get("agent_id")
     session_id = agent_context.get("session_id")
     agent_name = agent_context.get("agent_name")

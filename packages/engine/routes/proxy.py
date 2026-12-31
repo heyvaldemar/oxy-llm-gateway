@@ -178,9 +178,9 @@ async def _load_org_plan_and_flags(org_id: str) -> Dict[str, Any]:
         }
 
 
-async def _load_org_privacy_mode(org_id: str) -> str:
-    """Fetch organization privacy_mode (defaults to metadata_only)."""
-    return await load_org_privacy_mode(org_id)
+async def _load_org_privacy_mode(org_id: str, unknown: str | None = DEFAULT_MODE) -> str | None:
+    """Fetch organization privacy_mode; `unknown` (metadata_only by default) when it cannot be read."""
+    return await load_org_privacy_mode(org_id, unknown)
 
 # Guardrails: resolve paused status with multiple fallbacks (http_client → supabase → default False)
 async def _resolve_org_paused(organization_id: str, key_data: CacheData) -> bool:
@@ -1515,7 +1515,7 @@ async def chat_completions_proxy(
             key_data["org_paused"] = org_meta.get("org_paused", False)
             key_data["auto_suspend_on_cost_spikes"] = org_meta.get("auto_suspend_on_cost_spikes", True)
     if key_data.get("privacy_mode") is None:
-        key_data["privacy_mode"] = await _load_org_privacy_mode(organization_id)
+        key_data["privacy_mode"] = await _load_org_privacy_mode(organization_id, unknown=None)
 
     org_status_payload = await get_org_status(organization_id)
     if org_status_payload.get("status") == "suspended":
@@ -1966,7 +1966,9 @@ async def chat_completions_proxy(
     # =========================================================================
     
     stream = body_dict.get("stream", False)
-    response_cache = resources.response_cache
+    # The cache keeps whole answers: not for zero_prompt_logging, and not when the mode could not be read.
+    keeps_answers = key_data.get("privacy_mode") in ("metadata_only", "debug_full")
+    response_cache = resources.response_cache if keeps_answers else None
     cached_response_data = None
     
     if not stream and response_cache:

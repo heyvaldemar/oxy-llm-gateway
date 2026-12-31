@@ -2,12 +2,13 @@
 
 ## [1.1.12] - 2027-01-05
 
-A security fix: a secret in the arguments of a model's tool call could still reach the caller. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models and makes the audit log keep a row in more cases.
+Security fixes: a secret in the arguments of a model's tool call could still reach the caller, and the response cache did not follow the organization's privacy mode. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models and makes the audit log keep a row in more cases.
 
 ### Security
 - A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.
 - The arguments of a streamed answer's tool calls are scanned and a finding is recorded, as for its text; each choice's text is read on its own. In an agent session a flagged call is also entered in `tool_call_logs`, without its arguments.
 - The name of a tool a model's answer calls is checked for secrets like its arguments; the tool call log and the engine log keep it redacted, or a fixed label for a name with control characters, a very long one, or one where a finding is left after redaction.
+- The response cache, which keeps whole answers, follows the privacy mode. In `zero_prompt_logging` nothing is written to it and nothing is served from it, also when the organization's mode cannot be read. In `metadata_only` (the default) and `debug_full` it works as before. Up to 1.1.11 the mode was not looked at.
 
 ### Fixed
 - A request refused by the per-minute limit has its `request_logs` row.
@@ -19,7 +20,7 @@ A security fix: a secret in the arguments of a model's tool call could still rea
 - `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.
 
 ### Added
-- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call and of a model's name: 46 planted violations, up from 42. Every proof held and every violation was caught in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431).
+- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call, of a model's name and of the response cache under the privacy mode: 47 planted violations, up from 42. Every proof held and every violation was caught in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431); the proof of the cache, added after that run, held and caught its violation in [CI run 52880129047](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52880129047).
 
 ### Not covered
 - A streamed answer is still not checked before it reaches the caller: what is found in it is only recorded.
@@ -27,6 +28,7 @@ A security fix: a secret in the arguments of a model's tool call could still rea
 ### Upgrading
 - No database change and no new setting. Upgrade with `docker compose up -d --build` (production: `docker compose -f docker-compose.prod.yml up -d --build`).
 - Treat a secret that a model put into a tool call before the upgrade as seen by the caller, and rotate it.
+- Answers cached before the upgrade expire on their own within 7 days, and `zero_prompt_logging` no longer serves them. To delete them at once (production: add `-f docker-compose.prod.yml` after `docker compose`): `docker compose exec redis sh -c 'export REDISCLI_AUTH="$REDIS_PASSWORD"; redis-cli --scan --pattern "response_cache:*" | xargs -r redis-cli del; redis-cli bgrewriteaof; redis-cli bgsave schedule'`.
 - `request_logs.status` has a new value, `interrupted`, for a streamed answer that ended before its end. Its `threat_type` then says why (`client_disconnected`, `session_killed` or `kill_switch_unavailable`), unless it already names a finding. Reports that group by `status` will see it.
 - `ENV.example` up to 1.1.11 carried `RATE_LIMIT_PER_MINUTE=60`, and the engine did not read it. It does now. If your `packages/engine/.env` was copied from that file and `ENVIRONMENT` is not `production`, the limit per key becomes 60 a minute instead of 6000: remove the line to keep 6000. Any other value written there takes effect as well, in production too.
 - A request whose model name holds a control character or is longer than 512 characters is now refused with 400.

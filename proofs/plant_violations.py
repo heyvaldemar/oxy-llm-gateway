@@ -145,6 +145,7 @@ def _policies(texts):
 # name: proof that must fail, proofs to run, source edits (file, old, new), SQL (plant, undo), services to restart,
 # a compose file to lay over the stack's (PostgREST is recreated with it, and again without it afterwards)
 TOOL_LOG_RULE = "    if privacy_mode != \"debug_full\" or not _debug_full_allowed_env():\n"
+CACHE_RULE = "    response_cache = resources.response_cache if keeps_answers else None\n"
 
 
 def _raw_row(arguments):
@@ -307,6 +308,11 @@ PLANTS = {
         "edits": [("routes/mcp.py",
                    "    if not tool.get(\"mcp_server_id\"):\n",
                    "    if True:  # PLANTED VIOLATION: the server's requirement and switch are not read\n")],
+    },
+    "cachemode": {
+        "proof": "cachemode", "run": "cachemode",
+        "edits": [("routes/proxy.py", CACHE_RULE,
+                   "    response_cache = resources.response_cache  # PLANTED VIOLATION: the mode is not looked at\n")],
     },
     "toollog_mode": {
         "proof": "toollog", "run": "toollog",

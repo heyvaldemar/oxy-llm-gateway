@@ -97,6 +97,7 @@ import traceback
 import urllib.error
 import urllib.request
 import uuid
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
@@ -169,6 +170,37 @@ def psql(sql):
 
 
 # ----------------------------------------------------------------------------- http
+SECRET_FIELDS = re.compile(r"(?i)access_token|refresh_token|secret|password|api_key|authorization|cookie")
+REFUSALS = deque(maxlen=5)  # the last answers outside 2xx, for a proof that does not hold
+
+
+def said(body):
+    """An answer's text for a log: without the values of secret-named fields and anything shaped
+    like a key, then cut to length."""
+    def hidden(v):
+        if isinstance(v, dict):
+            return {k: "[redacted]" if SECRET_FIELDS.search(k) else hidden(x) for k, x in v.items()}
+        return [hidden(x) for x in v] if isinstance(v, list) else v
+    return redact(body if isinstance(body, str) else json.dumps(hidden(body)))[:300]
+
+
+def field(body, *path):
+    """body[path[0]][path[1]]..., or None where the answer has another shape."""
+    for key in path:
+        body = body.get(key) if isinstance(body, dict) else None
+    return body
+
+
+def take(step, answer, *path, ok=(200,)):
+    """What a proof goes on with: a field of what http() answered, or the whole body. Another
+    status, or an answer without that field, stops the proof with the status and the text."""
+    status, body = answer[0], answer[1]
+    value = field(body, *path)
+    if status not in ok or (path and value in (None, "")):
+        raise AssertionError("%s failed: %s %s" % (step, status, said(body)))
+    return value
+
+
 def http(method, url, body=None, headers=None, timeout=60):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json", **(headers or {})})
@@ -178,11 +210,14 @@ def http(method, url, body=None, headers=None, timeout=60):
     except urllib.error.HTTPError as e:
         raw, status, hdrs = e.read(), e.code, dict(e.headers)
     except (urllib.error.URLError, TimeoutError, ConnectionError):
+        REFUSALS.append("%s %s -> no answer" % (method, url.split("?")[0]))
         return 0, None, {}  # no answer within the timeout
     try:
         payload = json.loads(raw) if raw else None
     except ValueError:
         payload = raw.decode("utf-8", "replace")
+    if not 200 <= status < 300:
+        REFUSALS.append("%s %s -> %s %s" % (method, url.split("?")[0], status, said(payload)))
     return status, payload, hdrs
 
 
@@ -215,15 +250,15 @@ class Tenant:
         self.label = label
         run = uuid.uuid4().hex[:10]
         email = "proof-%s-%s@example.com" % (label, run)
-        st, body, _ = http("POST", SUPA + "/auth/v1/signup", {"email": email, "password": "proof-" + run + "-local"},
-                           {"apikey": ANON})
-        assert st == 200 and body.get("access_token"), "sign-up failed: %s" % st
-        self.jwt = body["access_token"]
+        signed = http("POST", SUPA + "/auth/v1/signup", {"email": email, "password": "proof-" + run + "-local"},
+                      {"apikey": ANON})
+        self.jwt = take("sign-up", signed, "access_token")
         csrf = "proof" + run
-        st, body, _ = http("POST", API + "/management/onboard", {"full_name": "Proof " + label, "email": email},
-                           {"Authorization": "Bearer " + self.jwt, "X-CSRF-Token": csrf, "Cookie": "csrf_token=" + csrf})
-        assert st == 200 and str(body.get("api_key", "")).startswith("oxy_"), "onboarding failed: %s" % st
-        self.key, self.org, self.project = body["api_key"], body["organization_id"], body["project_id"]
+        onboarded = http("POST", API + "/management/onboard", {"full_name": "Proof " + label, "email": email},
+                         {"Authorization": "Bearer " + self.jwt, "X-CSRF-Token": csrf, "Cookie": "csrf_token=" + csrf})
+        self.key, self.org, self.project = (take("onboarding", onboarded, name)
+                                            for name in ("api_key", "organization_id", "project_id"))
+        assert str(self.key).startswith("oxy_"), "onboarding failed: the key it gave is not an Oxy key"
         # Budget before the first request, so the key cache never holds another value.
         st, _, _ = http("PATCH", "%s/rest/v1/projects?id=eq.%s" % (SUPA, self.project), {"budget_limit": str(budget)},
                         {**SERVICE_HEADERS, "Prefer": "return=minimal"})
@@ -250,12 +285,13 @@ class Tenant:
         auth = self.jwt_headers()
         st, agent, _ = http("POST", API + "/v1/agents",
                             {"name": "proof-agent-" + uuid.uuid4().hex[:6], "project_id": self.project, "default_model": MODEL}, auth)
-        assert st in (200, 201), "creating the agent failed: %s %s" % (st, str(agent)[:200])
-        agent_id = (agent.get("agent") or agent).get("id") if isinstance(agent, dict) else None
+        agent_id = field(agent, "agent", "id") or field(agent, "id")
+        assert st in (200, 201) and agent_id, "creating the agent failed: %s %s" % (st, said(agent))
         st, sess, _ = http("POST", "%s/v1/agents/%s/sessions" % (API, agent_id), {}, auth)
-        assert st in (200, 201), "starting the session failed: %s %s" % (st, str(sess)[:200])
-        s = sess.get("session") or sess
-        return agent_id, s.get("id") or s.get("session_id")
+        session_id = (field(sess, "session", "id") or field(sess, "session", "session_id")
+                      or field(sess, "id") or field(sess, "session_id"))
+        assert st in (200, 201) and session_id, "starting the session failed: %s %s" % (st, said(sess))
+        return agent_id, session_id
 
 
 def fake_reset():
@@ -719,9 +755,10 @@ def proof_revoke(results, tenants):
     t = Tenant("revoke", Decimal("0"))
     tenants.append(t)
     fake_reset()
-    st, made, _ = http("POST", API + "/v1/api-keys", {"name": "proof-revoke"}, {"Authorization": "Bearer " + t.key})
-    assert st in (200, 201) and str((made or {}).get("secret", "")).startswith("oxy_"), "creating a key failed: %s" % st
-    second_key, key_id = made["secret"], made["id"]
+    made = http("POST", API + "/v1/api-keys", {"name": "proof-revoke"}, {"Authorization": "Bearer " + t.key})
+    second_key = take("creating a key", made, "secret", ok=(200, 201))
+    key_id = take("creating a key", made, "id", ok=(200, 201))
+    assert str(second_key).startswith("oxy_"), "creating a key failed: what it gave is not an Oxy key"
     before, _ = t.chat("[proof:revoke:before] ping", key=second_key)  # caches the key
     rst, _, _ = http("DELETE", "%s/v1/api-keys/%s" % (API, key_id), None, {"Authorization": "Bearer " + t.key})
     after = [t.chat("[proof:revoke:after:%d] ping" % i, key=second_key, counted=False)[0] for i in range(10)]
@@ -1155,15 +1192,23 @@ def developer_of(tenant):
     """A second person in the tenant's organization, with the developer role (invitations are
     not wired, so the membership row is written as an operator would): the headers they send."""
     run = uuid.uuid4().hex[:10]
-    st, body, _ = http("POST", SUPA + "/auth/v1/signup",
-                       {"email": "proof-developer-%s@example.com" % run, "password": "proof-" + run + "-local"}, {"apikey": ANON})
-    assert st == 200 and body.get("access_token"), "sign-up failed: %s" % st
-    st, _, _ = http("POST", SUPA + "/rest/v1/organization_members",
-                    {"organization_id": tenant.org, "user_id": body["user"]["id"], "role": "developer", "status": "active"},
-                    {**SERVICE_HEADERS, "Prefer": "return=minimal"})
-    assert st in (200, 201, 204), "adding the developer failed: %s" % st
+    signed = http("POST", SUPA + "/auth/v1/signup",
+                  {"email": "proof-developer-%s@example.com" % run, "password": "proof-" + run + "-local"}, {"apikey": ANON})
+    token, user_id = take("sign-up", signed, "access_token"), take("sign-up", signed, "user", "id")
+    take("adding the developer",
+         http("POST", SUPA + "/rest/v1/organization_members",
+              {"organization_id": tenant.org, "user_id": user_id, "role": "developer", "status": "active"},
+              {**SERVICE_HEADERS, "Prefer": "return=minimal"}), ok=(200, 201, 204))
     csrf = "proofcsrf" + run
-    return {"Authorization": "Bearer " + body["access_token"], "X-CSRF-Token": csrf, "Cookie": "csrf_token=" + csrf}
+    return {"Authorization": "Bearer " + token, "X-CSRF-Token": csrf, "Cookie": "csrf_token=" + csrf}
+
+
+def tool_id_of(listing, name):
+    """The id of the tool of this name in the answer of GET /v1/mcp/tools."""
+    tools = take("listing the tools", listing, "tools")
+    found = [field(x, "id") for x in tools if field(x, "name") == name]
+    assert found and found[0], "listing the tools failed: %s is not among them" % name
+    return found[0]
 
 
 def public_tool(org, name):
@@ -1180,13 +1225,11 @@ def proof_mcpaccess(results, tenants):
     also has to hold however a request writes its session id, for requests to the model too."""
     t, other = Tenant("mcpaccess", Decimal("0")), Tenant("mcpother", Decimal("0"))
     tenants.extend([t, other])
-    st, reg, _ = http("POST", API + "/v1/mcp/servers",
-                      {"name": "proof-access", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
-                      t.jwt_headers())
-    assert st == 200 and reg.get("server_id"), "registering the server failed: %s" % st
-    server_url = "%s/v1/mcp/servers/%s" % (API, reg["server_id"])
-    st, listed, _ = http("GET", API + "/v1/mcp/tools?include_public=false", None, t.jwt_headers())
-    own = next(x["id"] for x in listed["tools"] if x["name"] == "proof_tool")
+    reg = http("POST", API + "/v1/mcp/servers",
+               {"name": "proof-access", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
+               t.jwt_headers())
+    server_url = "%s/v1/mcp/servers/%s" % (API, take("registering the server", reg, "server_id"))
+    own = tool_id_of(http("GET", API + "/v1/mcp/tools?include_public=false", None, t.jwt_headers()), "proof_tool")
     served, refused = {}, {}
 
     def invoke(name="proof_tool", session=None, headers=None):
@@ -1284,11 +1327,12 @@ def proof_mcpaccess(results, tenants):
     assert st_old == 201 and st_platform == 201, "writing the rows failed: %s %s" % (st_old, st_platform)
     try:
         refuse("tool_published_by_another_organization", 404, invoke("proof_published_before"))
-        _, listed, _ = http("GET", API + "/v1/mcp/tools?include_public=true", None, t.jwt_headers())
-        published = sorted(x["name"] for x in listed["tools"] if x["name"].startswith("proof_publish"))
+        listed = take("listing the tools",
+                      http("GET", API + "/v1/mcp/tools?include_public=true", None, t.jwt_headers()), "tools")
+        published = sorted(x["name"] for x in listed if str(field(x, "name")).startswith("proof_publish"))
         got = invoke()
         serve("own_tool_beside_a_platform_one", got)
-        own_used = ((got[1] or {}).get("metadata") or {}).get("tool_id") == own
+        own_used = field(got[1], "metadata", "tool_id") == own
     finally:
         # No public row is left behind for the other proofs.
         for row in platform or []:
@@ -1326,13 +1370,11 @@ def proof_approval(results, tenants):
     what ends an approval, and what the records say (docs/adr/0001-tool-approval.md)."""
     t, other = Tenant("approval", Decimal("0")), Tenant("approvalother", Decimal("0"))
     tenants.extend([t, other])
-    st, reg, _ = http("POST", API + "/v1/mcp/servers",
-                      {"name": "proof-approval", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
-                      t.jwt_headers())
-    assert st == 200 and reg.get("server_id"), "registering the server failed: %s" % st
-    server_url = "%s/v1/mcp/servers/%s" % (API, reg["server_id"])
-    _, listed, _ = http("GET", API + "/v1/mcp/tools?include_public=false", None, t.jwt_headers())
-    tool_id = next(x["id"] for x in listed["tools"] if x["name"] == "proof_tool")
+    reg = http("POST", API + "/v1/mcp/servers",
+               {"name": "proof-approval", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
+               t.jwt_headers())
+    server_url = "%s/v1/mcp/servers/%s" % (API, take("registering the server", reg, "server_id"))
+    tool_id = tool_id_of(http("GET", API + "/v1/mcp/tools?include_public=false", None, t.jwt_headers()), "proof_tool")
     st, _, _ = http("POST", "%s/v1/mcp/tools/%s/permissions" % (API, tool_id),
                     {"tool_id": tool_id, "requires_approval": True}, t.jwt_headers())
     assert st == 200, "requiring approval failed: %s" % st
@@ -1449,13 +1491,14 @@ def proof_approval(results, tenants):
     waiting = {"accepted": asked[:20].count(202), "the_next": asked[20]}
 
     # What the records say.
-    _, rows, _ = http("GET", "%s/rest/v1/tool_call_logs?organization_id=eq.%s&status=eq.success"
-                      "&select=approval_required,approved_by" % (SUPA, t.org), None, SERVICE_HEADERS)
+    rows = take("reading the tool call log",
+                http("GET", "%s/rest/v1/tool_call_logs?organization_id=eq.%s&status=eq.success"
+                     "&select=approval_required,approved_by" % (SUPA, t.org), None, SERVICE_HEADERS))
     log = {"calls_that_ran": len(rows),
            "naming_who_approved": sum(1 for x in rows if x.get("approval_required") and x.get("approved_by") == owner)}
     events_url = "%s/rest/v1/admin_audit_logs?organization_id=eq.%s&select=event_type,actor_id,metadata" % (SUPA, t.org)
     st_requirement, _, _ = http("PATCH", "%s/rest/v1/tools?id=eq.%s" % (SUPA, tool_id), {"requires_approval": False}, mine)
-    _, events, _ = http("GET", events_url, None, SERVICE_HEADERS)
+    events = take("reading the audit events", http("GET", events_url, None, SERVICE_HEADERS))
     audited = sorted({e["event_type"] for e in events} & {"tool_approval_requested", "tool_approval_approved",
                                                            "tool_approval_rejected"})
     requirement_recorded = any(
@@ -1484,10 +1527,10 @@ def proof_toolanswers(results, tenants):
     row in the tool call log. The fake tool answers with whatever the call asks it for."""
     t = Tenant("toolanswers", Decimal("0"))
     tenants.append(t)
-    st, reg, _ = http("POST", API + "/v1/mcp/servers",
-                      {"name": "proof-answers", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
-                      t.jwt_headers())
-    assert st == 200 and reg.get("server_id"), "registering the server failed: %s" % st
+    take("registering the server",
+         http("POST", API + "/v1/mcp/servers",
+              {"name": "proof-answers", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
+              t.jwt_headers()), "server_id")
     long_alphabet = string.ascii_letters + string.digits + "-"
     found = dict(synthetic_secrets(),
                  openai_project_key_long="sk-proj-" + _rand(20) + "-" + _rand(60, long_alphabet) + "_" + _rand(40),
@@ -1531,7 +1574,10 @@ def proof_toolanswers(results, tenants):
         if st != 200:
             failed["arguments/" + name] = st
             continue
-        returned = body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]
+        try:
+            returned = body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]
+        except (KeyError, IndexError, TypeError):
+            raise AssertionError("a completion without the tool call: %s %s" % (st, said(body)))
         json.loads(returned)
         if needle in returned:
             in_arguments.append(name)
@@ -1555,11 +1601,10 @@ def _tool_log_run(t, canary):
                                          {"model": MODEL, "stream": True, "messages": [
                                              {"role": "user", "content": "[proof:toollog] [tool:%s] again" % canary}]},
                                          {"Authorization": "Bearer " + t.key, **who})
-    st, reg, _ = http("POST", API + "/v1/mcp/servers",
-                      {"name": "proof-log", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
-                      t.jwt_headers())
-    assert st == 200 and reg.get("server_id"), "registering the server failed: %s" % st
-    server = "%s/v1/mcp/servers/%s" % (API, reg["server_id"])
+    reg = http("POST", API + "/v1/mcp/servers",
+               {"name": "proof-log", "description": "the operator's own MCP server", "server_url": MCP_ALLOWED},
+               t.jwt_headers())
+    server = "%s/v1/mcp/servers/%s" % (API, take("registering the server", reg, "server_id"))
 
     agent = developer_of(t)  # calls the held tool; the owner decides
 
@@ -1571,7 +1616,9 @@ def _tool_log_run(t, canary):
     statuses["served"], served, _ = invoke()
     http("PATCH", server, {"requires_approval": True}, t.jwt_headers())
     statuses["held"], held, _ = invoke(agent)
-    approval = ((held or {}).get("detail") or {}).get("approval_id")
+    approval = field(held, "detail", "approval_id")
+    if not approval and statuses["held"] != 200:  # 200: it ran without being held, which the statuses show
+        raise AssertionError("holding the call failed: %s %s" % (statuses["held"], said(held)))
     statuses["decision"], _, _ = http("POST", "%s/v1/mcp/approvals/%s" % (API, approval), {"action": "approve"}, t.jwt_headers())
     statuses["released"], released, _ = invoke(agent)
     http("PATCH", server, {"requires_approval": False}, t.jwt_headers())
@@ -1634,12 +1681,12 @@ def audit_revoke(tenants):
     t = Tenant("auditrevoke", Decimal("0"))
     tenants.append(t)
     auth = t.jwt_headers()
-    st, made, _ = http("POST", "%s/management/key?projectId=%s&name=proof-audit-revoke" % (API, t.project), None, auth)
-    assert st == 200 and str((made or {}).get("api_key", "")).startswith("oxy_"), "creating a key failed: %s" % st
-    key = made["api_key"]
+    made = http("POST", "%s/management/key?projectId=%s&name=proof-audit-revoke" % (API, t.project), None, auth)
+    key = take("creating a key", made, "api_key")
+    assert str(key).startswith("oxy_"), "creating a key failed: what it gave is not an Oxy key"
     st, listed, _ = http("GET", "%s/management/keys?projectId=%s" % (API, t.project), None, t.jwt_headers())
-    key_id = next((k["id"] for k in (listed or []) if k.get("name") == "proof-audit-revoke"), None)
-    assert st == 200 and key_id, "the new key is not in the dashboard's list: %s" % st
+    key_id = next((field(k, "id") for k in (listed or []) if field(k, "name") == "proof-audit-revoke"), None)
+    assert st == 200 and key_id, "the new key is not in the dashboard's list: %s %s" % (st, said(listed))
     served = [t.chat("[proof:auditrevoke:%d] ping" % i, key=key)[0] for i in range(3)]
     secret = "ghp_" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(36))
     refused, _ = t.chat("[proof:auditrevoke:dlp] " + secret, key=key)
@@ -1666,11 +1713,11 @@ def audit_rate_limited(tenants):
     limiter refuses, with nothing else changed."""
     t = Tenant("auditlimit", Decimal("0"))
     tenants.append(t)
-    st, user, _ = http("GET", SUPA + "/auth/v1/user", None, {"apikey": ANON, "Authorization": "Bearer " + t.jwt})
-    assert st == 200 and user.get("id"), "reading the user failed: %s" % st
-    redis_cli("SET", "burst:" + user["id"], "1000000000", "EX", "30")
+    user_id = take("reading the user",
+                   http("GET", SUPA + "/auth/v1/user", None, {"apikey": ANON, "Authorization": "Bearer " + t.jwt}), "id")
+    redis_cli("SET", "burst:" + user_id, "1000000000", "EX", "30")
     statuses = [t.chat("[proof:auditlimit:%d] ping" % i)[0] for i in range(5)]
-    redis_cli("DEL", "burst:" + user["id"])
+    redis_cli("DEL", "burst:" + user_id)
     return {"ok": all(s == 429 for s in statuses), "requests": len(statuses), "statuses": statuses}
 
 
@@ -1826,10 +1873,14 @@ def run(selected):
     last in ORDER. A proof that raises does not stop the ones after it."""
     results, tenants = {}, []
     for name in selected:
+        REFUSALS.clear()
         try:
             (proof_audit if name == "audit" else PROOFS[name])(results, tenants)
         except Exception as e:
             results[name] = did_not_finish(e)
+        if REFUSALS and not results.get(name, {}).get("ok"):
+            sys.stderr.write("%s does not hold; the last answers outside 2xx it got:\n  %s\n"
+                             % (name, "\n  ".join(list(REFUSALS))))
     return results
 
 

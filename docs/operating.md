@@ -4,7 +4,7 @@ Questions from the person who has to run the gateway. Each answer says what the 
 
 ## How long are the logs kept, and how do they leave Oxy?
 
-The request log is the `request_logs` table in Postgres. In `zero_prompt_logging` and `metadata_only` (the default privacy mode) its rows hold no prompt or response text. `debug_full` stores both as they were sent, with nothing masked, and only when the operator has also set `OXY_DEBUG_FULL_LOGS` ([`core/privacy_logging.py`](../packages/engine/core/privacy_logging.py)).
+The request log is the `request_logs` table in Postgres. In `zero_prompt_logging` and `metadata_only` (the default privacy mode) its rows hold no prompt or response text. `debug_full` stores both as they were sent, with nothing masked, and only when the operator has also set `OXY_DEBUG_FULL_LOGS` ([`core/privacy_logging.py`](../packages/engine/core/privacy_logging.py)). Answers are kept in one other place: unless the mode is `zero_prompt_logging`, the whole answer to a request that is not streamed and has `temperature` 0 stays in Redis for 7 days ([the response cache](security/privacy-modes.md#the-response-cache)).
 
 **Nothing deletes old rows.** A retention window is stored for each organization (`/v1/privacy`), but nothing in the shipped stack runs the job or the database function that would apply it ([`workers/log_retention.py`](../packages/engine/workers/log_retention.py), `fn_enforce_request_log_retention` in [`schema.sql`](../db/schema.sql)). To remove rows after a period, run your own scheduled delete.
 
@@ -22,7 +22,7 @@ Oxy does not send logs to another system: there is no log drain and no OTLP expo
 - `engine`, the gateway (port 8000), `ui`, the dashboard (3000), `mailpit`, a local mail catcher (8025), and `nginx-postgrest` (8080), all published on 127.0.0.1 only;
 - `postgres`, which holds the data (volume `postgres_data`), with `postgrest` in front of it and `gotrue` for sign-in;
 - `redis`, which holds the budget's spend counter, the kill flags, caches and rate counters (volume `redis_data`);
-- six worker containers. Budgets depend on one, `worker-budget`, which copies each project's spend from Redis to Postgres every 60 seconds. The other five do no work in this release: nothing feeds the queues of `worker-logs` and `worker-webhook-retry`, and `worker-cost-anomaly`, `worker-intelligence` and `worker-anomaly` cannot complete their database queries.
+- six worker containers. Budgets depend on one, `worker-budget`, which copies each project's spend from Redis to Postgres every 60 seconds. The other five do no work in this release: nothing feeds the queues of `worker-logs` and `worker-webhook-retry`; `worker-cost-anomaly` and `worker-intelligence` cannot complete their database queries; and `worker-anomaly`, which would detect loops, starts without a database client and skips every cycle.
 
 [`docker-compose.prod.yml`](../docker-compose.prod.yml) has no database (it expects a hosted Supabase project) and adds Caddy on ports 80 and 443, Prometheus and Grafana.
 

@@ -89,9 +89,9 @@
     present: true
     sections: ["Features", "FAQ"]
     copy_snippet: "Catch infinite loops & stuck agents. Auto-alert or pause."
-  status: ga
+  status: planned
   product_contract:
-    summary: "Heuristic loop detection per agent: N identical prompts in M seconds (normalized prompt hash from request_logs). Actions: log/alert; optional auto-suspend using agent status (shared with budgets/kill-switch)."
+    summary: "Not wired in this release: the anomaly worker starts without a database client and skips every cycle. As written, heuristic loop detection per agent: N identical prompts in M seconds (normalized prompt hash from request_logs). Actions: log/alert; optional auto-suspend using agent status (shared with budgets/kill-switch)."
     scope: ["agents", "workers"]
     guarantees: []
   code_refs:

@@ -28,7 +28,7 @@ print(m.group(1))
 PY
 sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-venv >/dev/null
 python3 -m venv "$HOME/agent-example"
-"$HOME/agent-example/bin/pip" install -q "openai==3.77.0"
+"$HOME/agent-example/bin/pip" install -q -r .devcontainer/requirements-example.txt
 answer="$("$HOME/agent-example/bin/python" "$HOME/agent_example.py")"
 [ -n "$answer" ] || { echo "FAIL: the example printed no answer"; exit 1; }
 echo "the example answered: $answer"

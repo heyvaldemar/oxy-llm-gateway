@@ -1,5 +1,7 @@
 # Loop Detection and Anomalies
 
+**Not wired in this release:** the `worker-anomaly` container starts without a database client and skips every cycle, so no loop or stuck session is detected, alerted on or paused. The `worker-cost-anomaly` container cannot complete its database queries either. The rest of this page describes what the code is written to do, not what happens.
+
 Oxy includes workers that monitor for loops, stuck sessions, and unusual spend/activity patterns.
 
 ## What this feature does

@@ -1,5 +1,7 @@
 # Loop Detection (Heuristic)
 
+**Not wired in this release:** the `worker-anomaly` container starts without a database client and skips every cycle, so no loop or stuck session is detected, alerted on or paused. The rest of this page describes what the code is written to do, not what happens.
+
 - Detects repeated prompts for the same agent in a short window.
 - Heuristic only; no guarantees.
 - Auto-suspend uses the same agent status fields as kill-switch/budgets.

@@ -1,0 +1,2 @@
+# Runs the Python example of docs/operating.md in CI (check.sh). Dependabot moves the pin.
+openai==3.77.0

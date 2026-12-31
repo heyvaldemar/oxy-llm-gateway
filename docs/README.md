@@ -14,7 +14,7 @@ This documentation set reflects the current Oxy implementation in `packages/engi
 - Operating: what is logged and for how long, what runs, what to watch, how an agent calls it (`docs/operating.md`).
 - Getting started: setup, quickstart, key concepts.
 - Providers: cloud and local LLM configuration.
-- Agents: sessions, kill switch, budgets, loop detection.
+- Agents: sessions, kill switch, budgets; loop detection (not wired in this release).
 - Features: response caching, webhooks, other gateway capabilities.
 - Security: privacy modes, audit logs, DLP checks, key rotation, IP protections, security score.
 - Analytics: cost attribution and CSV exports (finance reporting).

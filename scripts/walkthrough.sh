@@ -50,5 +50,5 @@ run "echo \"Oxy API key \${OXY_API_KEY:0:13}...\""
 
 note "A request through the gateway, to its built-in healthcheck model (no provider key needed)."
 run "oxy() { printf 'header = \"Authorization: Bearer %s\"\\n' \"\$OXY_API_KEY\" | curl --config - \"\$@\"; }"
-run "oxy -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"gpt-6-luna\",\"messages\":[{\"role\":\"system\",\"content\":\"You are a healthcheck bot for the Oxy Gateway.\"},{\"role\":\"user\",\"content\":\"ping\"}]}' | jq -r '.choices[0].message.content'"
+run "oxy -s localhost:8000/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"gpt-4.1-mini\",\"messages\":[{\"role\":\"system\",\"content\":\"You are a healthcheck bot for the Oxy Gateway.\"},{\"role\":\"user\",\"content\":\"ping\"}]}' | jq -r '.choices[0].message.content'"
 sleep 3

@@ -27,6 +27,7 @@ Read before upgrading, the way requests are priced changed:
 - The audit row of a request refused before its body is parsed reads at most 1 MiB of it and keeps at most 512 characters of the model name.
 - `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.
 - A stopped session's `410 session_terminated` carries a hint, at `/v1/chat/completions` and for tool calls: it was stopped, do not retry or open a new session, contact the operator. The message no longer tells the caller to create a new session.
+- If you run your own models: a streamed request to vLLM, Docker Model Runner or a `local/` server now keeps your `max_tokens` and `temperature`, and one to Ollama your `tool_choice`, as a request without streaming did. Before, the server never got them and used its own settings, so streamed answers can now be shorter than they were, and can differ.
 - A streamed answer from OpenAI is costed from the tokens the provider reports, reasoning tokens included: the gateway asks for them (`stream_options.include_usage`) and keeps the extra chunk from a client that did not ask for it. Before, the cost was estimated from the visible text. A server set with `OPENAI_API_BASE` that refuses the field is asked again without it, and a stream that reports no usage is estimated as before and logged (`stream_usage_missing`).
 
 ### Added

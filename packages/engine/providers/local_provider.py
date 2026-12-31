@@ -240,7 +240,9 @@ class OllamaProvider(LLMProvider):
             payload["max_tokens"] = max_tokens
         if "tools" in kwargs:
             payload["tools"] = kwargs["tools"]
-        
+        if "tool_choice" in kwargs:
+            payload["tool_choice"] = kwargs["tool_choice"]
+
         try:
             async with self.http_client.stream(
                 "POST", 
@@ -415,18 +417,24 @@ class VLLMProvider(LLMProvider):
         self,
         model: str,
         messages: List[Dict[str, Any]],
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
         **kwargs
     ) -> AsyncGenerator[str, None]:
         """Streaming vLLM completion."""
         normalized_model = self._normalize_model_name(model)
         url = f"{self.base_url}/v1/chat/completions"
-        
+
         payload = {
             "model": normalized_model,
             "messages": messages,
             "stream": True
         }
-        
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+
         try:
             async with self.http_client.stream(
                 "POST", 
@@ -566,18 +574,24 @@ class DockerModelRunnerProvider(LLMProvider):
         self,
         model: str,
         messages: List[Dict[str, Any]],
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
         **kwargs
     ) -> AsyncGenerator[str, None]:
         """Streaming Docker Model Runner completion."""
         normalized_model = self._normalize_model_name(model)
         url = f"{self.base_url}/v1/chat/completions"
-        
+
         payload = {
             "model": normalized_model,
             "messages": messages,
             "stream": True
         }
-        
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+
         async with self.http_client.stream(
             "POST", 
             url, 
@@ -700,6 +714,8 @@ class OpenAICompatibleProvider(LLMProvider):
         self,
         model: str,
         messages: List[Dict[str, Any]],
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
         **kwargs,
     ) -> AsyncGenerator[str, None]:
         """Streaming via OpenAI-compatible endpoint."""
@@ -710,6 +726,10 @@ class OpenAICompatibleProvider(LLMProvider):
             "messages": messages,
             "stream": True,
         }
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
         try:
             async with self.http_client.stream(
                 "POST",

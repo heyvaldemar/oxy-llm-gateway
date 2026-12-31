@@ -2,7 +2,15 @@
 
 ## [1.1.12] - 2027-01-05
 
-Security fixes: a secret in the arguments of a model's tool call could still reach the caller, and the response cache did not follow the organization's privacy mode. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models and makes the audit log keep a row in more cases.
+Security fixes: a secret in the arguments of a model's tool call could still reach the caller, and the response cache did not follow the organization's privacy mode. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models, makes the audit log keep a row in more cases, and changes how requests are priced and how much the budget reserves.
+
+Read before upgrading, the way requests are priced changed:
+- The budget reserves from a request's size and the output limit it sets (`max_tokens`, `max_completion_tokens`, times `n`), not only from the number of messages: a long prompt, a large limit or an image can now be refused with 402 where it was admitted before. The input is never reserved below the old estimate. An image is reserved at 10,000 tokens (50,000 for `gpt-4o-mini`) and a file or document at 50,000 on top of its bytes, whatever they hold. A request that sets no limit is reserved at 2,000 output tokens (4,096 for Anthropic and Gemini) and can cost more than was reserved.
+- A model the price table does not know counts at the dearest input and output rates in the table (before: $10 and $30 per million). If `OPENAI_API_BASE` points at another provider, give your models their prices in `MODEL_PRICES`, for example `MODEL_PRICES=my-model=1.25/10`; the engine logs `unknown_model_pricing` once for each model that has none. Local models are priced as before.
+- A request with a `service_tier` other than `auto`, `default` or `flex` is refused with 400. An answer the provider says it served on a dearer tier counts at the dearest rates.
+- A request asking for a prompt cache lifetime other than `30m` (`ttl: "12h"`, for the request or for a part of it) is refused with 400: OpenAI bills writing such a cache at 2.5 times the input price, which is not counted.
+- The table has the providers' current models and their prices, read on 2026-12-31. `gpt-4o` is now $2.50 and $10 per million (was $5 and $15) and `claude-opus-4-6` $5 and $25 (was $15 and $75).
+- Token counts follow what the providers bill: Gemini thinking and tool-use tokens, Anthropic cache reads and writes, also in streams, and input written to a provider's cache above the input price.
 
 ### Security
 - A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.
@@ -18,15 +26,19 @@ Security fixes: a secret in the arguments of a model's tool call could still rea
 - A request's model name is checked before the request is processed (a string of 1 to 512 characters without control characters, otherwise 400 `invalid_request`), and the audit row is written whatever the name is.
 - The audit row of a request refused before its body is parsed reads at most 1 MiB of it and keeps at most 512 characters of the model name.
 - `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.
+- A stopped session's `410 session_terminated` carries a hint, at `/v1/chat/completions` and for tool calls: it was stopped, do not retry or open a new session, contact the operator. The message no longer tells the caller to create a new session.
 
 ### Added
 - Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call, of a model's name and of the response cache under the privacy mode: 47 planted violations, up from 42. Every proof held and every violation was caught in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431); the proof of the cache, added after that run, held and caught its violation in [CI run 52880129047](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52880129047).
+- The `budget` proof also sends a request too large for its budget, and a planted violation that ignores the request's size makes 48.
+- `status.json` names the secret types the DLP proof sent (`dlp.secret_type_names`), next to their count.
 
 ### Not covered
 - A streamed answer is still not checked before it reaches the caller: what is found in it is only recorded.
+- The kill switch stops an agent session, not an API key: the key keeps working, also for requests that name no session. To stop the agent itself, revoke its key.
 
 ### Upgrading
-- No database change and no new setting. Upgrade with `docker compose up -d --build` (production: `docker compose -f docker-compose.prod.yml up -d --build`).
+- No database change. One new optional setting, `MODEL_PRICES`. Upgrade with `docker compose up -d --build` (production: `docker compose -f docker-compose.prod.yml up -d --build`).
 - Treat a secret that a model put into a tool call before the upgrade as seen by the caller, and rotate it.
 - Answers cached before the upgrade expire on their own within 7 days, and `zero_prompt_logging` no longer serves them. To delete them at once (production: add `-f docker-compose.prod.yml` after `docker compose`): `docker compose exec redis sh -c 'export REDISCLI_AUTH="$REDIS_PASSWORD"; redis-cli --scan --pattern "response_cache:*" | xargs -r redis-cli del; redis-cli bgrewriteaof; redis-cli bgsave schedule'`.
 - `request_logs.status` has a new value, `interrupted`, for a streamed answer that ended before its end. Its `threat_type` then says why (`client_disconnected`, `session_killed` or `kill_switch_unavailable`), unless it already names a finding. Reports that group by `status` will see it.

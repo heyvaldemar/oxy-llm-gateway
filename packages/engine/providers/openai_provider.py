@@ -293,7 +293,7 @@ class OpenAIProvider(LLMProvider):
         # The provider says what a stream used only when asked. A client that did not ask does
         # not get the extra chunk that carries it (routes/proxy.py keeps it back).
         options = payload.get("stream_options")
-        added = options is None or (isinstance(options, dict) and not options.get("include_usage"))
+        added = options is None or (isinstance(options, dict) and options.get("include_usage") is not True)
         if added:
             payload["stream_options"] = {**(options or {}), "include_usage": True}
 

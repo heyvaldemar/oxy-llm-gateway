@@ -80,6 +80,13 @@ def test_the_clients_other_options_stay(stream):
     assert chunks == [FIRST, SAID] and row["completion_tokens"] == 900
 
 
+@pytest.mark.parametrize("flag", ["false", "true", 0, 1])
+def test_only_a_boolean_true_is_the_client_asking(stream, flag):
+    chunks, server, row = stream(stream_options={"include_usage": flag})
+    assert server.sent[0]["stream_options"]["include_usage"] is True
+    assert chunks == [FIRST, SAID] and row["completion_tokens"] == 900
+
+
 def test_a_server_that_does_not_know_the_option_is_asked_without_it(stream):
     chunks, server, row = stream(Server(refusal="Unrecognized request argument: stream_options"))
     assert ["stream_options" in sent for sent in server.sent] == [True, False]

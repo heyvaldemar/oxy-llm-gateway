@@ -467,7 +467,7 @@ def proof_dlp(results, tenants):
     linear_status, _ = t.chat(hostile)
     linear_s = round(time.time() - started, 2)
     linear_ok = linear_status == 200 and linear_s < DLP_LINEAR_LIMIT_S
-    ok =not reached and control_status == 200 and linear_ok and streamed["ok"] and names["ok"]
+    ok = not reached and control_status == 200 and linear_ok and streamed["ok"] and names["ok"]
     results["dlp"] = {"ok": ok, "secret_types": len(secrets), "reached_provider": len(reached),
                       "reached_types": reached, "control_request_status": control_status,
                       "hostile_prompt": {"chars": len(hostile), "status": linear_status, "seconds": linear_s,
@@ -1604,7 +1604,7 @@ def proof_audit(results, tenants):
                         "request_log_rows": got, "rate_limited": limited, "interrupted_streams": streams, "minute_limited": minute,
                         "revoke_keeps_rows": revoke,
                         "per_proof": {t.label: t.sent for t in tenants}}
-    stopped = [s for s in (revoke, limited) if not s.get("finished", True)]
+    stopped = [s for s in (revoke, limited, streams, minute) if not s.get("finished", True)]
     if stopped:
         results["audit"].update(ok=False, finished=False, raised=stopped[0]["raised"], at=stopped[0]["at"],
                                 error="; ".join(s["error"] for s in stopped))

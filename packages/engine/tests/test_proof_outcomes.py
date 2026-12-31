@@ -64,12 +64,16 @@ def test_a_proof_that_raises_has_no_verdict_and_the_next_one_still_runs(monkeypa
     assert "Traceback" in capsys.readouterr().err
 
 
-def test_an_audit_step_that_raises_leaves_audit_unfinished(monkeypatch):
+AUDIT_STEPS = ("audit_revoke", "audit_rate_limited", "audit_interrupted_streams", "audit_minute_limited")
+
+
+@pytest.mark.parametrize("broken", AUDIT_STEPS)
+def test_an_audit_step_that_raises_leaves_audit_unfinished(monkeypatch, broken):
     def raises(tenants):
         raise KeyError("api_key")
 
-    monkeypatch.setattr(run_proofs, "audit_revoke", raises)
-    monkeypatch.setattr(run_proofs, "audit_rate_limited", lambda tenants: {"ok": True})
+    for name in AUDIT_STEPS:
+        monkeypatch.setattr(run_proofs, name, raises if name == broken else lambda tenants: {"ok": True})
     audit = run_proofs.run(["audit"])["audit"]
     assert audit["finished"] is False and audit["ok"] is False and "KeyError" in audit["error"]
 

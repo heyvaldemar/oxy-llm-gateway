@@ -90,9 +90,9 @@ class TestPricingEngine:
         
         pricing = PricingEngine.get_pricing("totally-unknown-model-xyz")
         
-        # Should return conservative defaults
-        assert pricing["prompt_tokens_per_million"] == Decimal("10.00")
-        assert pricing["completion_tokens_per_million"] == Decimal("30.00")
+        # The dearest rates the table has: a budget must not count a model below its price
+        assert pricing["prompt_tokens_per_million"] == Decimal("60.00")
+        assert pricing["completion_tokens_per_million"] == Decimal("270.00")
     
     # -------------------------------------------------------------------------
     # HAPPY PATH: Calculate Cost

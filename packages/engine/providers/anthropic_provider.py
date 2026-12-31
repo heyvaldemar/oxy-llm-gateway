@@ -268,6 +268,23 @@ class AnthropicProvider(LLMProvider):
         
         return system_message, anthropic_messages
     
+    @staticmethod
+    def _openai_usage(usage: Dict[str, Any], output_tokens: int) -> Dict[str, Any]:
+        """Anthropic's usage as the gateway counts it. Input read from or written to the cache
+        is input, and input_tokens holds neither."""
+        read = int(usage.get("cache_read_input_tokens") or 0)
+        written = int(usage.get("cache_creation_input_tokens") or 0)
+        prompt = int(usage.get("input_tokens") or 0) + read + written
+        counted = {"prompt_tokens": prompt, "completion_tokens": output_tokens,
+                   "total_tokens": prompt + output_tokens}
+        if read or written:
+            one_hour = (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens")
+            counted["prompt_tokens_details"] = {
+                "cached_tokens": read, "cache_write_tokens": written,
+                "cache_write_1h_tokens": int(one_hour or 0),
+            }
+        return counted
+
     def _convert_response_anthropic_to_openai(
         self,
         anthropic_response: Dict,
@@ -327,8 +344,6 @@ class AnthropicProvider(LLMProvider):
         
         # Extract usage
         usage = anthropic_response.get("usage", {})
-        input_tokens = usage.get("input_tokens", 0)
-        output_tokens = usage.get("output_tokens", 0)
         
         # Build OpenAI-format response
         openai_response = {
@@ -346,11 +361,7 @@ class AnthropicProvider(LLMProvider):
                     "finish_reason": finish_reason
                 }
             ],
-            "usage": {
-                "prompt_tokens": input_tokens,
-                "completion_tokens": output_tokens,
-                "total_tokens": input_tokens + output_tokens
-            }
+            "usage": self._openai_usage(usage, usage.get("output_tokens", 0))
         }
         
         return openai_response
@@ -539,8 +550,8 @@ class AnthropicProvider(LLMProvider):
                     await response.aread()
                 response.raise_for_status()
                 
-                # Track token usage (reported at end of stream)
-                prompt_tokens = 0
+                # Track token usage: input with the first event, output with the last ones.
+                started_usage = {}
                 completion_tokens = 0
                 
                 async for line in response.aiter_lines():
@@ -554,6 +565,7 @@ class AnthropicProvider(LLMProvider):
                             
                             # Handle different Anthropic event types
                             if event_type == "message_start":
+                                started_usage = (data.get("message") or {}).get("usage") or {}
                                 # Message started - send initial chunk
                                 openai_chunk = {
                                     "id": completion_id,
@@ -607,7 +619,6 @@ class AnthropicProvider(LLMProvider):
                             
                             elif event_type == "message_stop":
                                 # Message completed - send final chunk with usage
-                                # Extract usage from message_start event (stored earlier)
                                 openai_chunk = {
                                     "id": completion_id,
                                     "object": "chat.completion.chunk",
@@ -620,11 +631,7 @@ class AnthropicProvider(LLMProvider):
                                             "finish_reason": "stop"
                                         }
                                     ],
-                                    "usage": {
-                                        "prompt_tokens": prompt_tokens,
-                                        "completion_tokens": completion_tokens,
-                                        "total_tokens": prompt_tokens + completion_tokens
-                                    }
+                                    "usage": self._openai_usage(started_usage, completion_tokens)
                                 }
                                 yield f"data: {json.dumps(openai_chunk)}\n\n"
                                 

@@ -420,9 +420,15 @@ class GoogleProvider(LLMProvider):
     
     @staticmethod
     def _usage(response: Dict[str, Any]) -> tuple[int, int]:
-        """(prompt tokens, completion tokens) from usageMetadata."""
+        """(prompt tokens, completion tokens) from usageMetadata. Thinking is billed as output and
+        tool-use prompts as input, and neither is inside the count named for its side."""
         usage = response.get("usageMetadata") or {}
-        return int(usage.get("promptTokenCount") or 0), int(usage.get("candidatesTokenCount") or 0)
+
+        def count(name: str) -> int:
+            return int(usage.get(name) or 0)
+
+        return (count("promptTokenCount") + count("toolUsePromptTokenCount"),
+                count("candidatesTokenCount") + count("thoughtsTokenCount"))
     
     # ------------------------------------------------------------------------
     # Completion

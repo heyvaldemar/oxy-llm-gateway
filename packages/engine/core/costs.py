@@ -20,10 +20,12 @@ from core.privacy_logging import sanitize_event_for_logging, DEFAULT_MODE
 from core.recorded_text import clean_name, clean_text
 
 
-def calculate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> Decimal:
+def calculate_cost(model: str, prompt_tokens: int, completion_tokens: int,
+                   usage: Optional[dict] = None, service_tier: Optional[str] = None) -> Decimal:
     """Wrapper to calculate cost as Decimal with safe defaults."""
     try:
-        return PricingEngine.calculate_cost(model, prompt_tokens, completion_tokens)
+        return PricingEngine.calculate_cost(model, prompt_tokens, completion_tokens,
+                                            usage=usage, service_tier=service_tier)
     except Exception as e:
         log_error_safe(log, "cost_calc_failed", e, model=model)
         return Decimal("0.0")

@@ -17,6 +17,7 @@ NAMES = {
     "a_key_as_written": ("call\n" + KEY, LABEL),
     "plainly_a_key": (KEY, "[REDACTED_OPENAI_KEY]"),
     "long": ("a" * 9000 + " " + KEY, LABEL),
+    "still_found_once_redacted": ("a@example.com api_key=Abcdef123456", LABEL),
 }
 
 

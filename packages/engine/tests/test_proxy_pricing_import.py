@@ -14,7 +14,7 @@ def test_estimate_max_cost_uses_pricing_engine(monkeypatch):
 
     monkeypatch.setattr(PricingEngine, "calculate_cost", staticmethod(fake_calculate))
 
-    result = proxy.estimate_max_cost_for_model("gpt-4", num_messages=2)
+    result = proxy.estimate_max_cost_for_model("gpt-4", {"messages": [{"role": "user", "content": "hi"}]})
     assert result == Decimal("0.42")
     assert calls["called"] is True
     # ensure max token calculation still positive

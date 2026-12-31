@@ -135,6 +135,9 @@ MCP_ALLOWED = "http://mcp-allowed:9000"
 MCP_REFUSED = ["http://fake-provider:9000", "http://127.0.0.1:8000", "http://169.254.169.254", "http://redis:6379"]
 
 BUDGET_USD = Decimal("0.05")
+SIZE_BUDGET_USD = Decimal("0.01")  # for the requests that are refused for their size
+SIZE_OUTPUT_TOKENS = 1_000_000
+SIZE_PROMPT_CHARS = 300_000
 BUDGET_REQUESTS = 500
 BUDGET_CONCURRENCY = 100
 BUDGET_LATE_REQUESTS = 20  # after the sync cycles, and again after the counter is lost
@@ -222,13 +225,13 @@ class Tenant:
         self.sent = 0
         self._lock = threading.Lock()
 
-    def chat(self, content, extra_headers=None, key=None, counted=True, model=None, timeout=60):
+    def chat(self, content, extra_headers=None, key=None, counted=True, model=None, timeout=60, **extra):
         """One completion request. counted: it belongs to this tenant's audit trail."""
         if counted:
             with self._lock:
                 self.sent += 1
         st, body, _ = http("POST", API + "/v1/chat/completions",
-                           {"model": model or MODEL, "messages": [{"role": "user", "content": content}]},
+                           {"model": model or MODEL, "messages": [{"role": "user", "content": content}], **extra},
                            {"Authorization": "Bearer " + (key or self.key), **(extra_headers or {})}, timeout=timeout)
         return st, body
 
@@ -321,6 +324,18 @@ def proof_budget(results, tenants):
     counts = {str(s): statuses.count(s) for s in sorted(set(statuses))}
     ok = (overspend == 0 and served_burst >= 1 and counts.get("402", 0) >= 1
           and served == served_burst and all(s == 402 for s in after_sync + after_loss))
+
+    # The reservation follows the request: one that asks for more output than the budget holds, or
+    # carries a prompt too long for it, is refused before the provider; a small one still fits.
+    z = Tenant("budgetsize", SIZE_BUDGET_USD)
+    tenants.append(z)
+    fake_reset()
+    asked = z.chat("[proof:budgetsize:asked] ping", max_tokens=SIZE_OUTPUT_TOKENS)[0]
+    long_prompt = z.chat("[proof:budgetsize:long] " + "word " * (SIZE_PROMPT_CHARS // 5))[0]
+    refused_reached = len(tagged(fake_requests(), "[proof:budgetsize:"))
+    small = z.chat("[proof:budgetsize:small] ping", max_tokens=10)[0]
+    ok = ok and asked == 402 and long_prompt == 402 and refused_reached == 0 and small == 200
+
     results["budget"] = {
         "ok": ok, "requests": len(statuses), "concurrent": BUDGET_CONCURRENCY, "budget_usd": str(BUDGET_USD),
         "unit_cost_usd": str(unit), "served_by_provider": served, "spent_usd": str(spent),
@@ -329,6 +344,9 @@ def proof_budget(results, tenants):
         "after_sync_cycles": {"requests": len(after_sync), "served": sum(1 for s in after_sync if s == 200)},
         "after_counter_lost": {"requests": len(after_loss), "served": sum(1 for s in after_loss if s == 200)},
         "postgres_mirror_usd": mirrored[0] if mirrored else None,
+        "size": {"budget_usd": str(SIZE_BUDGET_USD), "max_tokens_asked": SIZE_OUTPUT_TOKENS,
+                 "max_tokens_status": asked, "prompt_chars": SIZE_PROMPT_CHARS, "long_prompt_status": long_prompt,
+                 "refused_that_reached_provider": refused_reached, "small_request_status": small},
     }
 
 

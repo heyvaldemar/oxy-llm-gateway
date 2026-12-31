@@ -492,19 +492,86 @@ async def check_burst_rate_limit(request: Request, user_id: str) -> None:
         log.error("burst_rate_limit_check_failed", user_id=user_id, error=str(e)[:100])
 
 
-def estimate_max_cost_for_model(model: str, num_messages: int) -> Decimal:
-    """
-    Estimate maximum possible cost for a request.
-    
-    Used for budget reservation (pessimistic estimate).
-    Actual cost will be calculated after completion.
-    """
-    # Assume worst case: 4000 input + 2000 output tokens
-    max_input_tokens = num_messages * 500 + 1000  # ~500 tokens per message + system
-    max_output_tokens = 2000
-    
-    # Calculate max cost using pricing engine
-    return PricingEngine.calculate_cost(model, max_input_tokens, max_output_tokens)
+# What a request is reserved for: its size and the limit it sets.
+RESERVED_OUTPUT_TOKENS = 2000   # an OpenAI or local request that sets no limit
+ADAPTER_OUTPUT_TOKENS = 4096    # what the Anthropic and Gemini adapters send when none is set
+IMAGE_TOKENS = 10_000           # an image is billed by its size on screen, not by its bytes
+DEAR_IMAGE_TOKENS = 50_000      # gpt-4o-mini: 2,833 tokens and 5,667 a tile, 48,169 at most
+FILE_TOKENS = 50_000            # a file or document, on top of its bytes: they do not say what it holds
+IMAGE_PARTS = ("image_url", "input_image", "image")
+
+
+def _asked(value) -> int:
+    """A limit the request sets, or 0. One written as a string or a fraction counts too: some
+    servers read it."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return 0
+    try:
+        number = value if isinstance(value, int) else int(float(value))
+    except (ValueError, OverflowError):
+        return 0
+    return min(number, 10_000_000) if number > 0 else 0
+
+
+def _without_image_bytes(part: dict) -> dict:
+    """An image part with the image itself taken out and everything else left to be counted."""
+    held, source = part.get("image_url"), part.get("source")
+    if isinstance(held, str) and held.startswith("data:"):
+        return {**part, "image_url": ""}
+    if isinstance(held, dict) and str(held.get("url", "")).startswith("data:"):
+        return {**part, "image_url": {**held, "url": ""}}
+    if isinstance(source, dict) and source.get("type") == "base64":
+        return {**part, "source": {**source, "data": ""}}
+    return part
+
+
+def _count_parts(parts: list, found: dict) -> list:
+    """Content parts as they are counted by size, and the images and files among them, also in the
+    parts a tool result or a document holds. Anything else is read by a provider as text."""
+    out = []
+    for part in parts:
+        if isinstance(part, dict):
+            kind = part.get("type")
+            if kind in IMAGE_PARTS:
+                found["images"] += 1
+                part = _without_image_bytes(part)
+            elif kind in ("file", "document"):
+                found["files"] += 1
+                source = part.get("source")
+                if isinstance(source, dict) and isinstance(source.get("content"), list):
+                    part = {**part, "source": {**source, "content": _count_parts(source["content"], found)}}
+            elif kind == "tool_result" and isinstance(part.get("content"), list):
+                part = {**part, "content": _count_parts(part["content"], found)}
+        out.append(part)
+    return out
+
+
+def reserved_tokens(provider: str, model: str, body: dict) -> tuple:
+    """(input, output) tokens a request is reserved for. Input: three bytes of what is sent to a
+    token, which is on the high side for text, and never less than 500 a message plus 1,000.
+    Output: the limit the adapter sends on, once for each choice asked for."""
+    found, messages = {"images": 0, "files": 0}, []
+    for message in body.get("messages") or []:
+        if isinstance(message, dict) and isinstance(message.get("content"), list):
+            message = {**message, "content": _count_parts(message["content"], found)}
+        messages.append(message)
+    sent = [messages] + [body[k] for k in ("tools", "functions", "response_format") if body.get(k)]
+    size = sum(len(json.dumps(part, ensure_ascii=False).encode("utf-8", "replace")) for part in sent)
+    per_image = DEAR_IMAGE_TOKENS if model.startswith("gpt-4o-mini") else IMAGE_TOKENS
+    input_tokens = (max((size + 2) // 3 + 8 * len(messages), 500 * len(messages) + 1000)
+                    + found["images"] * per_image + found["files"] * FILE_TOKENS)
+    if provider == "openai":
+        limit = max(_asked(body.get("max_tokens")), _asked(body.get("max_completion_tokens")))
+        return input_tokens, (limit or RESERVED_OUTPUT_TOKENS) * min(_asked(body.get("n")) or 1, 128)
+    unset = ADAPTER_OUTPUT_TOKENS if provider in ("anthropic", "google") else RESERVED_OUTPUT_TOKENS
+    return input_tokens, _asked(body.get("max_tokens")) or unset
+
+
+def estimate_max_cost_for_model(model: str, body: dict) -> Decimal:
+    """What the budget reserves before the provider is called. The actual cost replaces it after."""
+    provider = provider_registry.get_provider_name_for_model(model)
+    input_tokens, output_tokens = reserved_tokens(provider, model, body)
+    return PricingEngine.calculate_cost(model, input_tokens, output_tokens)
 
 
 def _log_supabase_side_effect_failure(event: str, level: str = "warning", **fields) -> None:
@@ -1819,7 +1886,7 @@ async def chat_completions_proxy(
             log.debug("budget_manager_unavailable_skip_reservation", project_id=project_id)
         else:
             try:
-                reservation_amount = estimate_max_cost_for_model(model, len(messages))
+                reservation_amount = estimate_max_cost_for_model(model, body_dict)
                 
                 result = await resources.budget_manager.reserve_budget(
                     project_id=project_id,

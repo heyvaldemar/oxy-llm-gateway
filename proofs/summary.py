@@ -18,12 +18,16 @@ def rows(r, plants):
     rows = []
     if "budget" in r:
         b = r["budget"]
+        z = b.get("size") or {}
         rows.append(("budget", "Budget", "%s requests, %s at a time, budget $%s: provider served %s (the budget buys %s), overspend $%s; "
-                     "after the worker's sync cycles %s of %s served, after Redis lost the counter %s of %s"
+                     "after the worker's sync cycles %s of %s served, after Redis lost the counter %s of %s; "
+                     "on a $%s budget a request for %s output tokens answered %s and a %s-character prompt %s"
                      % (b.get("requests"), b.get("concurrent"), b.get("budget_usd"), b.get("served_by_provider"),
                         b.get("max_affordable"), b.get("overspend_usd"),
                         (b.get("after_sync_cycles") or {}).get("served"), (b.get("after_sync_cycles") or {}).get("requests"),
-                        (b.get("after_counter_lost") or {}).get("served"), (b.get("after_counter_lost") or {}).get("requests")), b["ok"]))
+                        (b.get("after_counter_lost") or {}).get("served"), (b.get("after_counter_lost") or {}).get("requests"),
+                        z.get("budget_usd"), z.get("max_tokens_asked"), z.get("max_tokens_status"),
+                        z.get("prompt_chars"), z.get("long_prompt_status")), b["ok"]))
     if "dlp" in r:
         d = r["dlp"]
         h = d.get("hostile_prompt") or {}

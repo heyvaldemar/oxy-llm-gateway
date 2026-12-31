@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.1.12] - 2027-01-05
+## [1.1.12] - 2026-12-31
 
 Security fixes: a secret in the arguments of a model's tool call could still reach the caller, and the response cache did not follow the organization's privacy mode. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models, makes the audit log keep a row in more cases, and changes how requests are priced and how much the budget reserves.
 
@@ -33,8 +33,9 @@ Read before upgrading, the way requests are priced changed:
 - A streamed answer from OpenAI is costed from the tokens the provider reports, reasoning tokens included: the gateway asks for them (`stream_options.include_usage`) and keeps the extra chunk from a client that did not ask for it with `include_usage: true` (any other value is replaced with `true`). Before, the cost was estimated from the visible text. A server set with `OPENAI_API_BASE` that refuses the field is asked again without it, and a stream that reports no usage is estimated as before and logged (`stream_usage_missing`).
 
 ### Added
-- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call, of a model's name and of the response cache under the privacy mode: 47 planted violations, up from 42. Every proof held and every violation was caught in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431); the proof of the cache, added after that run, held and caught its violation in [CI run 52880129047](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52880129047).
-- The `budget` proof also sends a request too large for its budget, and a planted violation that ignores the request's size makes 48.
+- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call, of a model's name and of the response cache under the privacy mode.
+- The `budget` proof also sends a request too large for its budget, and a planted violation ignores the request's size.
+- 48 planted violations, up from 42. Every proof held and every violation was caught in [CI run 53009109816](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/53009109816), and the README's proofs table now has that run's numbers.
 - `status.json` names the secret types the DLP proof sent (`dlp.secret_type_names`), next to their count.
 - 1172 offline engine tests.
 - A planted violation now has three outcomes: caught, missed, or the proof did not finish. A proof that raises reaches no verdict, fails the run under that name with the end of its error output, and no longer stops the proofs after it. The public summary and the status page name only what raised and where; keys and tokens are removed from the error and the traceback the run keeps. An answer a proof does not expect is named with its status and text, and a proof that does not hold prints the last answers outside 2xx it got.

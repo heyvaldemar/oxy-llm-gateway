@@ -43,7 +43,7 @@ from core.tool_approval import (RequestTooLarge, approval_view, canonical_reques
 from core.control import ControlUnavailable, canonical_uuid, check_execution_allowed
 from core.outbound_url import OutboundURLRefused, check_outbound_url, joined
 from core.notify_channels import SLACK_PREFIX
-from routes.proxy import AgentContextRefused, resolve_agent_context
+from routes.proxy import STOPPED_SESSION_HINT, AgentContextRefused, resolve_agent_context
 import re
 
 # ============================================================================
@@ -338,7 +338,10 @@ async def _check_agent_session(session_id: Optional[str], organization_id: str) 
         return await resolve_agent_context({"x-oxy-session-id": session_id}, organization_id)
     except AgentContextRefused as e:
         message = "agent_session_id must be a UUID." if e.code == "invalid_agent_header" else e.message
-        raise ToolCallRefused(status_code=e.status_code, detail={"code": e.code, "message": message})
+        detail = {"code": e.code, "message": message}
+        if e.hint:
+            detail["hint"] = e.hint
+        raise ToolCallRefused(status_code=e.status_code, detail=detail)
     except ControlUnavailable:
         raise ToolCallRefused(status_code=503, detail={
             "code": "kill_switch_unavailable",
@@ -488,7 +491,7 @@ def _scan_output(output: Any, status: str, tool_name: str) -> Tuple[Any, List[st
 _CLAIM_REFUSALS = {
     "rejected": (403, "approval_rejected", "A person rejected this exact call."),
     "too_many_pending": (429, "too_many_pending_approvals", "This session already has 20 calls waiting for a person."),
-    "session_killed": (410, "session_terminated", "This agent session has been terminated."),
+    "session_killed": (410, "session_terminated", "This agent session has been terminated.", STOPPED_SESSION_HINT),
     "session_ended": (409, "session_not_live", "This agent session has ended."),
     "session_unknown": (403, "session_not_in_organization", "This session does not belong to the organization."),
 }
@@ -500,8 +503,11 @@ async def _invoke_held(
 ):
     """A call that needs a person: queued, held, refused, or released to run once."""
 
-    async def refuse(status_code: int, code: str, message: str):
-        refusal = ToolCallRefused(status_code=status_code, detail={"code": code, "message": message})
+    async def refuse(status_code: int, code: str, message: str, hint: Optional[str] = None):
+        detail = {"code": code, "message": message}
+        if hint:
+            detail["hint"] = hint
+        refusal = ToolCallRefused(status_code=status_code, detail=detail)
         await _log_refused_call(refusal, organization_id, session_id, tool, invocation.parameters)
         raise refusal
 

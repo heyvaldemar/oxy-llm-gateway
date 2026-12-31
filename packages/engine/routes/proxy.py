@@ -1154,7 +1154,7 @@ AGENT_OWNER_TTL_SECONDS = 300
 
 
 # What the caller of a stopped session is told.
-STOPPED_SESSION_HINT = ("An operator stopped this session. Do not retry, and do not open a new session: "
+STOPPED_SESSION_HINT = ("This session was stopped. Do not retry, and do not open a new session: "
                         "contact your operator.")
 
 

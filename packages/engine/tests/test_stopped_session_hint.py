@@ -1,5 +1,6 @@
-"""What the caller of a stopped session is told: that an operator stopped it, not to retry or
-open another one, and to contact the operator. Never how to start a new session."""
+"""What the caller of a stopped session is told: that it was stopped, not to retry or open
+another one, and to contact the operator. Never how to start a new session, nor who stopped
+it: any key of the organization can."""
 import uuid
 
 import pytest
@@ -19,7 +20,8 @@ def stopped(monkeypatch):
 
 
 def _says_it(text: str):
-    assert "Do not retry" in text and "do not open a new session" in text and "operator" in text
+    assert "was stopped" in text and "Do not retry" in text and "do not open a new session" in text
+    assert "contact your operator" in text and "operator stopped" not in text.lower()
 
 
 def test_a_chat_request_in_a_stopped_session(gateway, monkeypatch, stopped):  # noqa: F811

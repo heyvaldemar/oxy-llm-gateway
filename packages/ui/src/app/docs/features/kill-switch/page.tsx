@@ -179,7 +179,7 @@ curl -X POST \\
   "error": {
     "code": "session_terminated",
     "message": "Agent session {session_id} has been terminated.",
-    "hint": "An operator stopped this session. Do not retry, and do not open a new session: contact your operator."
+    "hint": "This session was stopped. Do not retry, and do not open a new session: contact your operator."
   }
 }`}
             />

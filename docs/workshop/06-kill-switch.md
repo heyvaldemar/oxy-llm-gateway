@@ -107,11 +107,11 @@ oxy -s -w '\nHTTP %{http_code}\n' localhost:8000/v1/chat/completions \
 **Expected output:**
 
 ```
-{"error":{"code":"session_terminated","message":"Agent session 4eab6ea5-1cce-4f9e-aa37-dcfa323739d9 has been terminated.","hint":"An operator stopped this session. Do not retry, and do not open a new session: contact your operator."}}
+{"error":{"code":"session_terminated","message":"Agent session 4eab6ea5-1cce-4f9e-aa37-dcfa323739d9 has been terminated. Create a new session with POST /v1/agents/{agent_id}/sessions; do not retry with this session_id."}}
 HTTP 410
 ```
 
-`410 Gone`, with a hint an agent can act on: an operator stopped this session, so it should not retry or open a new one, but contact the operator. That answers guess **d** from Module 3.
+`410 Gone`, and a message an agent can act on: this session is over, retrying it will not help. That answers guess **d** from Module 3.
 
 Now guess **e**, a secret in a killed session:
 
@@ -125,7 +125,7 @@ oxy -s -w '\nHTTP %{http_code}\n' localhost:8000/v1/chat/completions \
 **Expected output:**
 
 ```
-{"error":{"code":"session_terminated","message":"Agent session 4eab6ea5-1cce-4f9e-aa37-dcfa323739d9 has been terminated.","hint":"An operator stopped this session. Do not retry, and do not open a new session: contact your operator."}}
+{"error":{"code":"session_terminated","message":"Agent session 4eab6ea5-1cce-4f9e-aa37-dcfa323739d9 has been terminated. Create a new session with POST /v1/agents/{agent_id}/sessions; do not retry with this session_id."}}
 HTTP 410
 ```
 

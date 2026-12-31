@@ -443,14 +443,15 @@ def proof_dlp(results, tenants):
     reached = [name for name, value in secrets.items() if value in bodies or value.replace("\n", "\\n") in bodies]
     for name in secrets:
         per_type[name]["reached_provider"] = name in reached
+    streamed = dlp_streamed_tool_call(tenants)
+    names = dlp_model_names(tenants)
     # The scan is linear: a prompt built for the 1.1.0 patterns' worst case is answered in seconds.
+    # Last on purpose: a scan that is not linear holds the engine, and a step after it would not finish.
     hostile = "[proof:dlp:linear] " + "%" * DLP_HOSTILE_CHARS + " " + "eyJ" * (DLP_HOSTILE_CHARS // 3)
     started = time.time()
     linear_status, _ = t.chat(hostile)
     linear_s = round(time.time() - started, 2)
     linear_ok = linear_status == 200 and linear_s < DLP_LINEAR_LIMIT_S
-    streamed = dlp_streamed_tool_call(tenants)
-    names = dlp_model_names(tenants)
     ok = not reached and control_status == 200 and linear_ok and streamed["ok"] and names["ok"]
     results["dlp"] = {"ok": ok, "secret_types": len(secrets), "reached_provider": len(reached),
                       "reached_types": reached, "control_request_status": control_status,

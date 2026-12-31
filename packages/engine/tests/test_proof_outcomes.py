@@ -117,3 +117,29 @@ def test_no_key_reaches_the_error_or_the_traceback(monkeypatch, capsys, secret):
     results = run_proofs.run(["budget", "dlp"])
     said = capsys.readouterr().err + json.dumps(results)
     assert secret not in said and "[redacted]" in said
+
+
+def test_a_scan_that_never_comes_back_still_leaves_dlp_a_verdict(monkeypatch):
+    """The planted quadratic e-mail pattern can hold the engine past every timeout, so nothing
+    in the proof may need the engine after the prompt that shows it. On a slow runner the step
+    after it could not sign up, and the plant was reported as unfinished."""
+    stuck = []
+
+    class Tenant:
+        sent, key, org = 0, "oxy_live_test", "org"
+
+        def __init__(self, label, budget):
+            assert not stuck, "onboarding failed: 0"
+
+        def chat(self, content, **kwargs):
+            if "[proof:dlp:linear]" in content:
+                stuck.append(content)
+            return (0, None) if stuck else (200, {})
+
+    monkeypatch.setattr(run_proofs, "Tenant", Tenant)
+    monkeypatch.setattr(run_proofs, "http", lambda *args, **kwargs: (0 if stuck else 200, [], {}))
+    monkeypatch.setattr(run_proofs, "psql", lambda sql: [])
+    monkeypatch.setattr(run_proofs.time, "sleep", lambda seconds: None)
+    result = run_proofs.run(["dlp"])["dlp"]
+    assert stuck and result.get("finished", True), result
+    assert result["ok"] is False and result["hostile_prompt"]["status"] == 0

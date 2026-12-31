@@ -9,7 +9,9 @@
 
 A self-hosted LLM gateway with budgets, guardrails, DLP, kill switch, and cost analytics. Runs end-to-end on a single `docker compose up` — no cloud accounts required.
 
-> Apache 2.0, built by two co-authors as a reference implementation of an LLM gateway. The main claims below are measured in CI against a recording fake provider, and each measurement is shown the bug it exists to catch: see [Proofs](#proofs).
+Built together by **[Tatiana Mikhaleva](https://github.com/DevOpsPink)** (Docker Captain, CNCF Ambassador, AWS Community Builder, IBM Champion) and **[Vladimir Mikhalev](https://github.com/heyvaldemar)** (Docker Captain, CNCF Ambassador, IBM Champion).
+
+> Apache 2.0, a reference implementation of an LLM gateway. The main claims below are measured in CI against a recording fake provider, and each measurement is shown the bug it exists to catch: see [Proofs](#proofs).
 
 The last two badges are not typed by hand: they are CI's proofs over the last 30 days on main, rewritten after every run by [`.github/workflows/status.yml`](.github/workflows/status.yml) into the [`status`](https://github.com/heyvaldemar/oxy-llm-gateway/tree/status) branch.
 

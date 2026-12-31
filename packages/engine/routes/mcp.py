@@ -484,11 +484,11 @@ async def register_mcp_server(
             detail=f"MCP server at {registration.server_url} timed out"
         )
     except Exception as e:
-        log.error("mcp_discovery_failed", error=str(e)[:200])
         # Cleaned before it is cut: a cut can leave the start of a secret
         cleaned = redact_value(str(e))
-        message = cleaned[:100] if isinstance(cleaned, str) else "the error's text is withheld"
-        raise HTTPException(status_code=400, detail=f"Failed to discover MCP server: {message}")
+        message = cleaned if isinstance(cleaned, str) else "the error's text is withheld"
+        log.error("mcp_discovery_failed", error=message[:200])
+        raise HTTPException(status_code=400, detail=f"Failed to discover MCP server: {message[:100]}")
     
     # Extract tools from manifest
     tools = mcp_manifest.get("tools", [])
@@ -811,8 +811,8 @@ async def invoke_tool(
         
         # Block if high-risk tool
         if tool["risk_level"] in ["high", "critical"]:
-            bt.add_task(
-                log_tool_call,
+            # Awaited: FastAPI drops a background task when the route raises
+            await log_tool_call(
                 organization_id=organization_id,
                 session_id=session_id,
                 tool_name=invocation.tool_name,

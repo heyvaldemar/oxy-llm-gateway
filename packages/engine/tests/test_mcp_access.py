@@ -291,6 +291,14 @@ async def test_a_call_to_a_refused_address_says_so_without_the_address(db):
     assert ToolServer.calls == []
 
 
+@pytest.mark.asyncio
+async def test_a_call_dlp_blocks_leaves_its_row(db):
+    db.rows["tools"] = [tool(risk_level="high")]
+    await refused(call(parameters={"k": "AKIAIOSFODNN7EXAMPLE"}), 403)
+    assert [r["status"] for r in db.rows.get("tool_call_logs", [])] == ["blocked"]
+    assert ToolServer.calls == []
+
+
 # --------------------------------------------------------------------- who may change a tool
 @pytest.mark.asyncio
 @pytest.mark.parametrize("role", ["developer", None])

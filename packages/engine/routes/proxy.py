@@ -2173,6 +2173,9 @@ async def chat_completions_proxy(
             seen = {"text": {}, "calls": {}, "prompt_tokens": 0, "completion_tokens": 0,
                     "started": False, "output": False, "usage": False, "end": None,
                     "reported": None, "tier": None}
+            # The gateway asks OpenAI for a stream's usage itself (providers/openai_provider.py).
+            options = body_dict.get("stream_options")
+            keep_usage = provider_name == "openai" and not (isinstance(options, dict) and options.get("include_usage"))
 
             async def stream_with_tracking():
                 """
@@ -2191,6 +2194,7 @@ async def chat_completions_proxy(
                     )
                     async for chunk in stream:
                         seen["output"] = True
+                        usage_only = False
                         # Parse chunk for token tracking (best effort)
                         if chunk.startswith("data: ") and chunk != "data: [DONE]\n\n":
                             try:
@@ -2209,6 +2213,7 @@ async def chat_completions_proxy(
                                     seen["reported"] = usage
                                     seen["prompt_tokens"] = usage.get("prompt_tokens", seen["prompt_tokens"])
                                     seen["completion_tokens"] = usage.get("completion_tokens", seen["completion_tokens"])
+                                    usage_only = chunk_json.get("choices") == []
                             except json.JSONDecodeError:
                                 pass  # Skip malformed chunks
 
@@ -2216,7 +2221,8 @@ async def chat_completions_proxy(
                             seen["end"] = "complete"  # a client may close as soon as it has this
 
                         # Yield SSE chunk directly
-                        yield chunk
+                        if not (usage_only and keep_usage):
+                            yield chunk
 
                         if seen["end"]:
                             await stream.aclose()
@@ -2283,6 +2289,8 @@ async def chat_completions_proxy(
                 if prompt_tokens == 0 and seen["started"]:
                     total_input = sum(len(str(m.get("content", ""))) for m in messages)
                     prompt_tokens = max(1, total_input // 4)
+                if provider_name == "openai" and end == "complete" and seen["started"] and not seen["usage"]:
+                    log.warning("stream_usage_missing", model=model, project_id=project_id)  # costed by estimate
                 cost = calculate_cost(model, prompt_tokens, completion_tokens,
                                       usage=seen["reported"], service_tier=seen["tier"])
                 # A stream cut before the provider said what it used may have generated more

@@ -290,34 +290,52 @@ class OpenAIProvider(LLMProvider):
             if key not in payload:
                 payload[key] = value
         
+        # The provider says what a stream used only when asked. A client that did not ask does
+        # not get the extra chunk that carries it (routes/proxy.py keeps it back).
+        options = payload.get("stream_options")
+        added = options is None or (isinstance(options, dict) and not options.get("include_usage"))
+        if added:
+            payload["stream_options"] = {**(options or {}), "include_usage": True}
+
         # Make streaming request
         try:
             url = urljoin(self.base_url, "chat/completions")
-            async with self.http_client.stream(
-                "POST",
-                url,
-                json=payload,
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json"
-                },
-                timeout=300.0  # 5 minutes for streaming
-            ) as response:
-                if response.is_error:
-                    # A streamed answer is read only on request, and the stream is closed by the
-                    # time the handler below runs: read the error's body while it is open.
-                    await response.aread()
-                response.raise_for_status()
-                
-                async for line in response.aiter_lines():
-                    if line.startswith("data: "):
-                        # OpenAI SSE format: "data: {json}\n\n"
-                        yield f"{line}\n\n"
-                        
-                        # Check for [DONE] marker
-                        if line == "data: [DONE]":
-                            break
-        
+            while True:
+                async with self.http_client.stream(
+                    "POST",
+                    url,
+                    json=payload,
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json"
+                    },
+                    timeout=300.0  # 5 minutes for streaming
+                ) as response:
+                    if response.is_error:
+                        # A streamed answer is read only on request, and the stream is closed by the
+                        # time the handler below runs: read the error's body while it is open.
+                        await response.aread()
+                        # A server of your own (OPENAI_API_BASE) may not know the field, and may not
+                        # name it in its answer: ask it once more without.
+                        own = not self.base_url.startswith("https://api.openai.com/")
+                        if added and response.status_code in (400, 422) and (own or "stream_options" in response.text):
+                            added = False
+                            payload.pop("stream_options")
+                            if options is not None:
+                                payload["stream_options"] = options
+                            continue
+                    response.raise_for_status()
+
+                    async for line in response.aiter_lines():
+                        if line.startswith("data: "):
+                            # OpenAI SSE format: "data: {json}\n\n"
+                            yield f"{line}\n\n"
+
+                            # Check for [DONE] marker
+                            if line == "data: [DONE]":
+                                break
+                break
+
         except httpx.HTTPStatusError as e:
             log_error_safe(
                 self.log, "openai_stream_error", e,

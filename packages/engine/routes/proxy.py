@@ -81,7 +81,7 @@ from security_utils import log_error_safe, provider_error_log_fields
 from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
-from core.recorded_text import MODEL_NAME_LIMIT, clean_name, name_forms, tool_name_for_row
+from core.recorded_text import MODEL_NAME_LIMIT, UNFIT_NAME, clean_name, name_forms, tool_name_for_row
 from core.redaction import as_searched, redact_arguments, redact_call_arguments
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
@@ -822,6 +822,9 @@ async def check_and_celebrate_first_request(user_id: str, cost: Decimal, model: 
 # Every request is scanned, in every environment.
 # ============================================================================
 
+API_KEY_SETTING = r"api_key\s*=\s*[A-Za-z0-9_\-]{8,}"
+
+
 def scan_for_secrets(messages: list) -> dict:
     """
     Scan messages for sensitive data (API keys, secrets, PII).
@@ -861,7 +864,7 @@ def scan_for_secrets(messages: list) -> dict:
     # pattern restarted at every character of a long run ('%' * n): quadratic, and
     # 200,000 characters held the event loop for about 45 s (tests/test_dlp_linear.py).
     email_matches = re.findall(EMAIL_PATTERN, all_content)
-    api_key_like_matches = re.findall(r"api_key\s*=\s*[A-Za-z0-9_\-]{8,}", all_content, re.IGNORECASE)
+    api_key_like_matches = re.findall(API_KEY_SETTING, all_content, re.IGNORECASE)
     if email_matches and api_key_like_matches:
         threat_detected = True
         threat_types.extend(["email", "api_key_like"])
@@ -910,6 +913,15 @@ def redact_secrets(content: str) -> str:
         except re.error:
             pass
     return redacted
+
+
+def redact_tool_name(name: str) -> str:
+    """A tool's name with its secrets replaced, or the label when what is left still holds
+    a finding or an `api_key=` value."""
+    redacted = redact_secrets(name)
+    left = (scan_for_secrets([{"content": redacted}])["threat_detected"]
+            or re.search(API_KEY_SETTING, redacted, re.IGNORECASE))
+    return UNFIT_NAME if left else redacted
 
 
 # ============================================================================
@@ -1334,7 +1346,7 @@ async def log_tool_call(
 
     The arguments and the result follow the privacy mode (core/tool_call_log).
     """
-    name = tool_name_for_row(tool_name, redact_secrets)  # the model wrote it
+    name = tool_name_for_row(tool_name, redact_tool_name)  # the model wrote it
     try:
         await write_tool_call_log(
             privacy_mode=privacy_mode or await _load_org_privacy_mode(organization_id),
@@ -2171,7 +2183,7 @@ async def chat_completions_proxy(
                 for call in [c for same in seen["calls"].values() for c in same]:
                     found = scan_tool_call_for_secrets({"function": call})
                     if found["threat_detected"]:
-                        name = tool_name_for_row(call["name"], redact_secrets)  # the model wrote it
+                        name = tool_name_for_row(call["name"], redact_tool_name)  # the model wrote it
                         flagged.append((name, found["threat_type"]))
                         if threat_type == "none":
                             threat_type = found["threat_type"]
@@ -2253,7 +2265,7 @@ async def chat_completions_proxy(
                     if tc_dlp["threat_detected"]:
                         tool_call_threats.extend(tc_dlp["details"])
                         log.warning("dlp_tool_call_threat",
-                                   tool_name=tool_name_for_row(tc.get("function", {}).get("name"), redact_secrets),
+                                   tool_name=tool_name_for_row(tc.get("function", {}).get("name"), redact_tool_name),
                                    threats=tc_dlp["details"],
                                    session_id=session_id)
                         

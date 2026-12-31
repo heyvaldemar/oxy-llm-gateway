@@ -7,7 +7,7 @@ A security fix: a secret in the arguments of a model's tool call could still rea
 ### Security
 - A tool call's arguments are searched with their JSON escapes read, whether or not they parse; arguments that do not parse and hold a secret are withheld. The log of a flagged call is given the cleaned arguments.
 - The arguments of a streamed answer's tool calls are scanned and a finding is recorded, as for its text; each choice's text is read on its own. In an agent session a flagged call is also entered in `tool_call_logs`, without its arguments.
-- The name of a tool a model's answer calls is checked for secrets like its arguments; the tool call log and the engine log keep it as the redaction patterns leave it, or a fixed label for a name with control characters or a very long one.
+- The name of a tool a model's answer calls is checked for secrets like its arguments; the tool call log and the engine log keep it redacted, or a fixed label for a name with control characters, a very long one, or one where a finding is left after redaction.
 
 ### Fixed
 - A request refused by the per-minute limit has its `request_logs` row.
@@ -19,7 +19,7 @@ A security fix: a secret in the arguments of a model's tool call could still rea
 - `RATE_LIMIT_PER_MINUTE` in the engine's environment is read, as `DEPLOY.md` and `ENV.example` describe it.
 
 ### Added
-- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call and of a model's name: 46 planted violations, up from 42. Every proof held and every violation was caught on these changes in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431).
+- Proofs of the per-minute limit, of a stream cut short, of the arguments of a streamed tool call and of a model's name: 46 planted violations, up from 42. Every proof held and every violation was caught in [CI run 52829287431](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/52829287431).
 
 ### Not covered
 - A streamed answer is still not checked before it reaches the caller: what is found in it is only recorded.

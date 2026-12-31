@@ -96,12 +96,12 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
 
+from example_models import GEMINI_MODEL, MODEL
+
 ROOT = Path(__file__).resolve().parent.parent
 API = "http://localhost:8000"
 SUPA = "http://localhost:8080"
 FAKE = "http://127.0.0.1:9000"
-MODEL = "gpt-4o-mini"
-
 LOCAL_MODEL = "vllm/proof-model"  # served by the same fake, with no provider key anywhere
 LOCAL_BUDGET_USD = Decimal("0.02")
 LOCAL_REQUESTS = 12
@@ -111,7 +111,6 @@ LOCAL_UNIT_USD = Decimal("0.0055")
 
 # Two organizations, each with its own Google key in the vault, calling Gemini at the same time.
 # The overlay points GEMINI_API_BASE at the fake, which records the x-goog-api-key of every request.
-GEMINI_MODEL = "gemini-1.5-flash"
 GEMINI_REQUESTS = 80
 GEMINI_CONCURRENCY = 40
 
@@ -274,10 +273,13 @@ def fake_hits():
 def unit_cost():
     """Price of one fake completion (1500 prompt + 2000 completion tokens) from the engine's own table."""
     text = (ROOT / "packages/engine/providers/pricing.py").read_text()
-    block = text[text.index('"%s"' % MODEL):]
-    p = Decimal(re.search(r'"prompt_tokens_per_million":\s*Decimal\("([0-9.]+)"\)', block).group(1))
-    c = Decimal(re.search(r'"completion_tokens_per_million":\s*Decimal\("([0-9.]+)"\)', block).group(1))
-    return (p * 1500 + c * 2000) / Decimal(1_000_000)
+    row = re.search(r'"%s":\s*\("([0-9.]+)",\s*"([0-9.]+)"\)' % re.escape(MODEL), text)  # (input, output)
+    p, c = map(Decimal, row.groups())
+    # A model that writes input to the provider's cache unasked is charged above the input price
+    # where the answer does not say how much was written, and the fake's does not.
+    if '"%s"' % MODEL in re.search(r"CACHE_WRITE = \{(.*?)\}", text, re.S).group(1):
+        p *= Decimal(re.search(r'CACHE_WRITE_FACTOR = Decimal\("([0-9.]+)"\)', text).group(1))
+    return ((p * 1500 + c * 2000) / Decimal(1_000_000)).quantize(Decimal("0.000001"))
 
 
 def tagged(bodies, tag):

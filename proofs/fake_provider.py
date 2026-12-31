@@ -41,6 +41,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from example_models import MODEL
+
 PROMPT_TOKENS = int(os.getenv("PROMPT_TOKENS", "1500"))
 COMPLETION_TOKENS = int(os.getenv("COMPLETION_TOKENS", "2000"))
 DELAY_MS = int(os.getenv("DELAY_MS", "50"))
@@ -115,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_stream(self, body, call):
         """A tool call as server-sent events."""
-        chunks = [{"id": "chatcmpl-fake", "object": "chat.completion.chunk", "model": body.get("model", "gpt-4o-mini"),
+        chunks = [{"id": "chatcmpl-fake", "object": "chat.completion.chunk", "model": body.get("model", MODEL),
                    "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
                   for delta, finish in [(part, None) for part in _call_deltas(body, call)] + [({}, "tool_calls")]]
         data = ("".join("data: %s\n\n" % json.dumps(c) for c in chunks) + "data: [DONE]\n\n").encode()
@@ -127,7 +129,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_slow_stream(self, body):
         """A generation that goes on: a chunk every 0.2 s, for 20 s at most."""
-        chunk = {"id": "chatcmpl-fake", "object": "chat.completion.chunk", "model": body.get("model", "gpt-4o-mini"),
+        chunk = {"id": "chatcmpl-fake", "object": "chat.completion.chunk", "model": body.get("model", MODEL),
                  "choices": [{"index": 0, "delta": {"content": "more words "}, "finish_reason": None}]}
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
@@ -176,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"tools": [{"name": "proof_tool", "description": "answers ok",
                                                "inputSchema": {"type": "object"}}]})
         if self.path in ("/", "/health", "/v1/models"):
-            return self._send(200, {"object": "list", "data": [{"id": "gpt-4o-mini", "object": "model"}]})
+            return self._send(200, {"object": "list", "data": [{"id": MODEL, "object": "model"}]})
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -249,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
                 "id": "chatcmpl-fake",
                 "object": "chat.completion",
                 "created": int(time.time()),
-                "model": body.get("model", "gpt-4o-mini"),
+                "model": body.get("model", MODEL),
                 "choices": [{"index": 0, "finish_reason": "tool_calls" if call else "stop", "message": message}],
                 "usage": {"prompt_tokens": PROMPT_TOKENS, "completion_tokens": COMPLETION_TOKENS,
                           "total_tokens": PROMPT_TOKENS + COMPLETION_TOKENS},

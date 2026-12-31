@@ -126,6 +126,7 @@ def proof_numbers(results, plants, run):
                    "served_after_sync_cycles": (b.get("after_sync_cycles") or {}).get("served"),
                    "served_after_counter_lost": (b.get("after_counter_lost") or {}).get("served")},
         "dlp": {"holds": d.get("ok"), "secret_types": d.get("secret_types"), "reached_provider": d.get("reached_provider"),
+                "secret_type_names": list(d.get("per_type") or {}),
                 "hostile_prompt_chars": (d.get("hostile_prompt") or {}).get("chars"),
                 "hostile_prompt_seconds": (d.get("hostile_prompt") or {}).get("seconds")},
         "kill": {"holds": k.get("ok"), "requests_after_kill": k.get("requests_after_kill"),

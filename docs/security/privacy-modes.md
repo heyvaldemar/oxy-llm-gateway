@@ -8,7 +8,7 @@ Oxy supports configurable logging modes to control what is stored. Defaults are 
 - **debug_full**: May log prompts/responses for troubleshooting. Requires `OXY_DEBUG_FULL_LOGS` enabled and explicit privacy_mode=debug_full; use only in non-sensitive contexts.
 
 ## Tool calls in the audit log
-A tool call's arguments and result are the caller's content, as a prompt is. `tool_call_logs` records the tool's name, the status, the threat found, the timing and the gateway's own note on a refusal or a failure in every mode, and the arguments and result only in `debug_full` with `OXY_DEBUG_FULL_LOGS` enabled, with detected secrets redacted. This holds for the gateway and for the MCP routes, which write the table through one function; a streamed answer writes no row. `tests/test_tool_call_log_privacy.py` plants a canary in an argument and in a result and reads every row written, and the `toollog` proof (`proofs/run_proofs.py`) does the same on a running stack.
+A tool call's arguments and result are the caller's content, as a prompt is. `tool_call_logs` records the tool's name, the status, the threat found, the timing and the gateway's own note on a refusal or a failure in every mode, and the arguments and result only in `debug_full` with `OXY_DEBUG_FULL_LOGS` enabled, with detected secrets redacted. This holds for the gateway and for the MCP routes, which write the table through one function; a streamed answer writes a row only for a flagged call in a session, without its arguments. `tests/test_tool_call_log_privacy.py` plants a canary in an argument and in a result and reads every row written, and the `toollog` proof (`proofs/run_proofs.py`) does the same on a running stack.
 
 ### What is kept in every mode
 Two places keep content of a run whatever the mode, because they are there to be read back:
@@ -34,7 +34,7 @@ A recipient's e-mail address is masked in the log ("p***@example.com": the first
 ## Configuration
 - Set `privacy_mode` via privacy endpoints (`/v1/privacy`) or UI settings.
 - `debug_full` text capture is gated by env `OXY_DEBUG_FULL_LOGS`; leave it off in production.
-- Choose mode per org/project according to data sensitivity.
+- Choose the mode per organization according to data sensitivity.
 - Combine with DLP checks and access controls for sensitive environments.
 
 ## How to verify quickly

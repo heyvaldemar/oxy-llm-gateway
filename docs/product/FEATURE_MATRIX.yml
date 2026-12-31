@@ -283,8 +283,8 @@
           description: "Extends retention per policy; no fixed SLA."
     behavior:
       - "Stores request metadata (model/provider/tokens/cost/latency/status/cache/threat flags/cost_tags); snapshots follow privacy mode."
-      - "Exports via GET /v1/exports/requests.csv; snapshots null when disallowed."
-      - "Retention worker deletes rows older than org window; clamped to safe bounds."
+      - "Exports via GET /v1/exports/requests.csv; metadata columns only, no prompt or response text."
+      - "The retention window is stored; no job in the shipped stack deletes rows."
     limitations:
       - "Best-effort technical/audit logging; not a compliance guarantee."
       - "Does not store prompts when privacy mode forbids it; debug_full gated by env flag."
@@ -891,9 +891,9 @@
       fields:
         - key: retention_days
           type: integer
-          description: "Extended retention cap for orgs with add-on; enforced by retention worker."
+          description: "Extended retention cap for orgs with add-on; read by the retention job, which is not scheduled."
     behavior:
-      - "When add-on active, retention worker uses extended window (policy-bound)."
+      - "When add-on active, the retention job would use the extended window; the job is not scheduled."
       - "Privacy modes still control stored fields."
     limitations:
       - "No promise of specific multi-year term; depends on configured window."

@@ -11,13 +11,14 @@ This documentation set reflects the current Oxy implementation in `packages/engi
 
 ## Navigation
 
+- Operating: what is logged and for how long, what runs, what to watch, how an agent calls it (`docs/operating.md`).
 - Getting started: setup, quickstart, key concepts.
 - Providers: cloud and local LLM configuration.
 - Agents: sessions, kill switch, budgets, loop detection.
 - Features: response caching, webhooks, other gateway capabilities.
 - Security: privacy modes, audit logs, DLP checks, key rotation, IP protections, security score.
 - Analytics: cost attribution and CSV exports (finance reporting).
-- Add-ons: per-organization feature flags for SSO/SAML, white-label, extended log retention and extra projects (`docs/features/add-ons.md`).
+- Add-ons: per-organization feature flags, and which of them do something (`docs/features/add-ons.md`).
 - Plan limits: default quotas per plan tier (`docs/getting-started/free-tier.md`).
 - Recipes: practical guides for local and hybrid deployments, cost attribution workflows.
 

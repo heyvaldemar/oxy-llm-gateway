@@ -9,7 +9,7 @@
 
 A self-hosted LLM gateway with budgets, guardrails, DLP, kill switch, and cost analytics. Runs end-to-end on a single `docker compose up` — no cloud accounts required.
 
-Built together by **[Tatiana Mikhaleva](https://github.com/DevOpsPink)** (Docker Captain, CNCF Ambassador, AWS Community Builder, IBM Champion) and **[Vladimir Mikhalev](https://github.com/heyvaldemar)** (Docker Captain, CNCF Ambassador, IBM Champion).
+Built together by **[Tatiana Mikhaleva](https://github.com/DevOpsPink)** (Docker Captain, CNCF Ambassador, AWS Community Builder, IBM Champion) and **[Vladimir Mikhalev](https://github.com/heyvaldemar)** (Docker Captain, CNCF Ambassador, AWS Community Builder, IBM Champion).
 
 > Apache 2.0, a reference implementation of an LLM gateway. The main claims below are measured in CI against a recording fake provider, and each measurement is shown the bug it exists to catch: see [Proofs](#proofs).
 
@@ -65,6 +65,8 @@ bash scripts/stack_smoke.sh
 ```
 
 To go further by hand, the [workshop](docs/workshop/README.md) is a lab of about 80 minutes that starts from this quickstart and has you meet each control: a request the budget cannot cover, a secret stopped by DLP, a killed agent session, a revoked key, and the audit row each one leaves.
+
+Before you run it for other people, [Operating Oxy](docs/operating.md) answers: [how long logs are kept and how they leave](docs/operating.md#how-long-are-the-logs-kept-and-how-do-they-leave-oxy), [what runs and where provider keys live](docs/operating.md#what-runs-and-where-do-the-provider-keys-live), [Kubernetes and more than one copy](docs/operating.md#can-it-run-on-kubernetes-or-as-more-than-one-copy), [what to watch](docs/operating.md#what-should-i-watch), [how an agent calls it](docs/operating.md#how-does-my-agent-call-it) and [when Oxy is the wrong choice](docs/operating.md#when-is-oxy-the-wrong-choice).
 
 ## Try it in a Codespace
 

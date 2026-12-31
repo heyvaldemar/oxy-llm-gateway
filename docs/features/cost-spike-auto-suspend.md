@@ -1,5 +1,7 @@
 # Cost Spike Auto-Suspend (Heuristic)
 
+**Not wired in this release:** the worker (`workers/cost_anomaly_detector.py`) reads a column that does not exist, so nothing is suspended for a spend spike. The rest of this page describes what the code is written to do, not what happens. To cap spend, set the project's budget.
+
 - Detects spend spikes vs historical baseline and can auto-suspend using the same status fields as budgets/kill-switch.
 - Heuristic only; estimates based on request_logs. Not a billing source of truth.
 

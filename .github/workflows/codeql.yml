@@ -1,13 +1,14 @@
 name: CodeQL
 
 # Static analysis of the engine (Python), the UI (TypeScript) and the GitHub
-# Actions workflows, on every change to main, on pull requests and weekly. Findings go
-# to the Security tab; OpenSSF Scorecard reads this workflow as its SAST check.
+# Actions workflows, on every change to main, on pull requests into main or a
+# release branch, and weekly. Findings go to the Security tab; OpenSSF Scorecard
+# reads this workflow as its SAST check.
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, "release/**"]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:

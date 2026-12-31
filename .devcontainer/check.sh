@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Inside the devcontainer, after start.sh (CI job "Codespace devcontainer"):
-# the stack's end-to-end smoke test, the one-origin proxy, then the README's
-# three requests exactly as README.md prints them, with the answers they must get.
+# the stack's end-to-end smoke test, the one-origin proxy, the Python example of
+# docs/operating.md, then the README's three requests exactly as README.md prints
+# them, with the answers they must get.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1090
@@ -14,6 +15,23 @@ curl -fsS -m 10 localhost:3080/engine/health | grep -q '"healthy"' || { echo "FA
 curl -fsS -m 10 -o /dev/null localhost:3080/auth/v1/health || { echo "FAIL: /auth/v1 through the proxy"; exit 1; }
 curl -fsS -m 60 -o /dev/null localhost:3080/login || { echo "FAIL: the dashboard through the proxy"; exit 1; }
 echo "dashboard, auth and engine answer on one origin"
+
+# Before the README's requests: the third one stops the session the example names.
+echo; echo "== the agent example of docs/operating.md, as printed"
+python3 - docs/operating.md > "$HOME/agent_example.py" <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+m = re.search(r"<!-- agent-example:start -->\s*```python\n(.*?)```\s*<!-- agent-example:end -->", text, re.S)
+if not m:
+    sys.exit("docs/operating.md has no agent-example block")
+print(m.group(1))
+PY
+sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-venv >/dev/null
+python3 -m venv "$HOME/agent-example"
+"$HOME/agent-example/bin/pip" install -q "openai==3.77.0"
+answer="$("$HOME/agent-example/bin/python" "$HOME/agent_example.py")"
+[ -n "$answer" ] || { echo "FAIL: the example printed no answer"; exit 1; }
+echo "the example answered: $answer"
 
 echo; echo "== the README's three requests"
 python3 - README.md > "$HOME/readme-requests.sh" <<'PY'

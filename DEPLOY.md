@@ -163,11 +163,11 @@ Without Stripe, skip this section: the Stripe endpoints answer 503, everything e
 
 ## 7. Monitoring
 
-The compose file ships with Prometheus (`prometheus.yml`) and Grafana (`grafana/`). Once running, `/metrics` is exposed (basic-auth-protected — set `METRICS_USER` / `METRICS_PASSWORD`).
+The production compose file runs Prometheus (`prometheus.yml`) and Grafana (`grafana/`), and the engine serves `/metrics` behind basic authentication (set `METRICS_USER` and `METRICS_PASSWORD`). The `oxy_*` series are declared but nothing updates them yet, so the dashboard and the alert rules have nothing to show; [Operating Oxy](docs/operating.md#what-should-i-watch) says what to watch instead.
 
-For external monitoring point at `https://yourcompany.com/health` — it returns `200` with Redis and Postgres reachability status, suitable as an uptime probe.
+For external monitoring point at `https://yourcompany.com/health`: it returns `200` when Redis and the database API answer and `503` otherwise, suitable as an uptime probe.
 
-For error tracking set `SENTRY_DSN` in `.env`. The engine and UI both ship with Sentry integration.
+For error tracking in the dashboard set `NEXT_PUBLIC_SENTRY_DSN` before you build it. The engine does not start its Sentry integration in this release, so `SENTRY_DSN` changes nothing.
 
 ## Environment variables reference
 
@@ -209,15 +209,18 @@ STRIPE_PRICE_ID_ENTERPRISE=
 ### Required for budget alerts and team invites
 
 ```env
-RESEND_API_KEY=            # re_... from resend.com
-EMAIL_FROM=                # alerts@yourdomain — must be verified at Resend
+SENDGRID_API_KEY=          # SG.... from sendgrid.com: budget alerts
+RESEND_API_KEY=            # re_... from resend.com: team invitation mail
+EMAIL_FROM=                # alerts@yourdomain — must be verified at the sender you use
 EMAIL_ENABLED=true
 ```
+
+Accepting a team invitation is not wired in this release (see the README's [Scope and honest limitations](README.md#scope-and-honest-limitations)).
 
 ### Recommended
 
 ```env
-SENTRY_DSN=                # error tracking
+NEXT_PUBLIC_SENTRY_DSN=    # error tracking, the dashboard only
 METRICS_USER=admin
 METRICS_PASSWORD=          # openssl rand -base64 48
 ALLOWED_ORIGINS=https://yourcompany.com
@@ -275,6 +278,8 @@ scp root@YOUR_SERVER_IP:/var/lib/docker/volumes/oxy_postgres_data/_data/backup-*
 ```
 
 Schedule via cron. Restore with `pg_restore`.
+
+The provider keys inside that dump are encrypted with `SUPABASE_VAULT_KEY`. Keep a copy of the key apart from the dumps: a restore under another key cannot read them.
 
 Pattern B: use Supabase's built-in backups (Project Settings → Database → Backups).
 

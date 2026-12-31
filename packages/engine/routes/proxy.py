@@ -2175,7 +2175,7 @@ async def chat_completions_proxy(
                     "reported": None, "tier": None}
             # The gateway asks OpenAI for a stream's usage itself (providers/openai_provider.py).
             options = body_dict.get("stream_options")
-            keep_usage = provider_name == "openai" and not (isinstance(options, dict) and options.get("include_usage"))
+            keep_usage = provider_name == "openai" and not (isinstance(options, dict) and options.get("include_usage") is True)
 
             async def stream_with_tracking():
                 """

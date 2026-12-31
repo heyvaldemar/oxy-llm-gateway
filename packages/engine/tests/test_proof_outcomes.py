@@ -4,9 +4,11 @@ The third used to be told as one of the other two: a proof that crashed wrote no
 reported as not seeing its bug, and a proof whose setup failed wrote `ok: False` and was counted
 as having caught it.
 """
+import io
 import json
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -147,3 +149,64 @@ def test_a_scan_that_never_comes_back_still_leaves_dlp_a_verdict(monkeypatch):
     result = run_proofs.run(["dlp"])["dlp"]
     assert stuck and result.get("finished", True), result
     assert result["ok"] is False and result["hostile_prompt"]["status"] == 0
+
+
+@pytest.mark.parametrize("status, answered", [
+    (401, {"detail": "Authentication failed"}),
+    (500, "Internal Server Error"),
+])
+def test_an_unexpected_answer_to_the_held_call_is_the_reason(monkeypatch, status, answered):
+    """The engine's answer to the held call was neither shape the proof knew: the run said
+    "'str' object has no attribute 'get'" and nothing about what had been answered."""
+    invoked = []
+
+    class Tenant:
+        sent, key, org = 0, "oxy_live_test", "org"
+
+        def __init__(self, label, budget):
+            pass
+
+        def agent_session(self):
+            return "agent", "session"
+
+        def chat(self, content, *args, **kwargs):
+            return 200, {}
+
+        def jwt_headers(self):
+            return {}
+
+    def http(method, url, body=None, headers=None, timeout=60):
+        if url.endswith("/auth/v1/signup"):
+            return 200, {"access_token": "a", "user": {"id": "u"}}, {}
+        if url.endswith("/v1/mcp/servers"):
+            return 200, {"server_id": "s"}, {}
+        if url.endswith("/v1/mcp/invoke"):
+            invoked.append(url)
+            if len(invoked) == 2:
+                return status, answered, {}
+        return 200, {}, {}
+
+    monkeypatch.setattr(run_proofs, "Tenant", Tenant)
+    monkeypatch.setattr(run_proofs, "http", http)
+    monkeypatch.setattr(run_proofs, "psql", lambda sql: [])
+    result = run_proofs.run(["toollog"])["toollog"]
+    text = answered if isinstance(answered, str) else answered["detail"]
+    assert result["finished"] is False and result["error"].startswith("AssertionError: holding the call failed: %d" % status)
+    assert text in result["error"]
+
+
+def test_a_proof_that_does_not_hold_prints_the_last_refusals_without_their_secrets(monkeypatch, capsys):
+    def refuses(request, timeout=None):
+        answer = {"error": "rate limit", "session": {"refresh_token": "not-a-known-shape"}}
+        raise urllib.error.HTTPError(request.full_url, 429, "no", {}, io.BytesIO(json.dumps(answer).encode()))
+
+    def fails(results, tenants):
+        run_proofs.http("GET", run_proofs.API + "/v1/anything?page=2")
+        results["dlp"] = {"ok": False}
+
+    monkeypatch.setattr(run_proofs.urllib.request, "urlopen", refuses)
+    monkeypatch.setattr(run_proofs, "PROOFS", {"dlp": fails})
+    run_proofs.run(["dlp"])
+    err = capsys.readouterr().err
+    assert "/v1/anything -> 429" in err and "rate limit" in err
+    assert "not-a-known-shape" not in err and "page=2" not in err

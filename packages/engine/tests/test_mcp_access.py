@@ -15,10 +15,12 @@ Up to 1.1.7:
 """
 import ipaddress
 import itertools
+import json
 import re
 import uuid
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi import BackgroundTasks, HTTPException
 
@@ -243,6 +245,50 @@ def session_row(**over):
 
 def blocked_rows(db):
     return [r for r in db.rows.get("tool_call_logs", []) if r.get("status") == "blocked"]
+
+
+# --------------------------------------------------------------------- what a failed call says
+@pytest.mark.asyncio
+async def test_a_failed_call_leaves_its_row(db, monkeypatch):
+    db.rows["tools"] = [tool()]
+
+    async def fails(self, url, **kw):
+        return Answer({}, 500)
+
+    monkeypatch.setattr(ToolServer, "post", fails)
+    await refused(call(), 502)
+    assert [r["status"] for r in db.rows.get("tool_call_logs", [])] == ["failed"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [
+    httpx.ConnectError("refused"),
+    RuntimeError("bad key AKIAIOSFODNN7EXAMPLE in the reply"),
+    # Far enough in that cutting the text first would leave the start of the key
+    RuntimeError("x" * 185 + " AKIAIOSFODNN7EXAMPLE in the reply"),
+], ids=["cannot-connect", "secret-in-the-text", "secret-across-the-cut"])
+async def test_why_a_call_failed_names_no_address_and_no_secret(db, monkeypatch, error):
+    db.rows["tools"] = [tool(mcp_server_url="https://own.example.com/t/in-the-path")]
+
+    async def fails(self, url, **kw):
+        raise error
+
+    monkeypatch.setattr(ToolServer, "post", fails)
+    answer = await refused(call(), 502)
+    assert "in-the-path" not in answer.detail and "AKIA" not in answer.detail
+    [row] = db.rows["tool_call_logs"]
+    assert row["error_message"] == answer.detail
+    assert "in-the-path" not in json.dumps(row) and "AKIA" not in json.dumps(row)
+
+
+@pytest.mark.asyncio
+async def test_a_call_to_a_refused_address_says_so_without_the_address(db):
+    db.rows["tools"] = [tool(mcp_server_url="http://10.0.0.8:3001/t/in-the-path")]
+    answer = await refused(call(), 502)
+    assert "not allowed" in answer.detail and "10.0.0.8" not in answer.detail
+    [row] = db.rows["tool_call_logs"]
+    assert "10.0.0.8" not in json.dumps(row) and "in-the-path" not in json.dumps(row)
+    assert ToolServer.calls == []
 
 
 # --------------------------------------------------------------------- who may change a tool

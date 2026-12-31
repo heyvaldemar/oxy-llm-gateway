@@ -31,7 +31,12 @@ from urllib.parse import urlsplit, urlunsplit
 
 
 class OutboundURLRefused(ValueError):
-    """The URL names a place the engine does not send requests to."""
+    """The URL names a place the engine does not send requests to. The message is for the
+    server's log; `told` is what may be said to whoever sent the URL."""
+
+    def __init__(self, reason: str, told: Optional[str] = None):
+        super().__init__(reason)
+        self.told = told or reason
 
 
 @dataclass(frozen=True)
@@ -115,7 +120,9 @@ async def check_outbound_url(
             if not _is_public(address):
                 raise OutboundURLRefused(
                     "%s resolves to %s, an address inside a private network; "
-                    "the operator allows such a server by naming it in MCP_ALLOWED_HOSTS" % (host, address)
+                    "the operator allows such a server by naming it in MCP_ALLOWED_HOSTS" % (host, address),
+                    told="the server's name leads to an address that is not allowed; "
+                         "the operator allows such a server by naming it in MCP_ALLOWED_HOSTS",
                 )
 
     pinned = addresses[0]

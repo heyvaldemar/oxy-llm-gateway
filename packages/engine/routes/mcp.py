@@ -390,6 +390,28 @@ async def _log_refused_call(refusal: HTTPException, organization_id: str, own_se
     )
 
 
+# Said to the caller and written to the row. Which address, and why, stays in the server's log.
+_ADDRESS_REFUSED = "The tool's MCP server address is not allowed"
+
+
+def _failure_message(error: Exception, tool: Dict, tool_name: str, timeout: int) -> str:
+    """Why a sent call failed, for the caller and the audit row. The row is written in every
+    privacy mode: it gets no server address, and no secret an error's text carries."""
+    if isinstance(error, httpx.ConnectError):
+        log.error("tool_invocation_connect_failed", tool_name=tool_name, mcp_url=tool["mcp_server_url"])
+        return "Cannot connect to the tool's MCP server"
+    if isinstance(error, httpx.TimeoutException):
+        log.error("tool_invocation_timeout", tool_name=tool_name)
+        return f"Tool execution timed out after {timeout}s"
+    cleaned = redact_value(str(error))
+    message = cleaned[:200] if isinstance(cleaned, str) else "the error's text is withheld"
+    if isinstance(error, httpx.HTTPStatusError):
+        log.error("tool_invocation_http_error", tool_name=tool_name, error=message)
+    else:
+        log.error("tool_invocation_failed", tool_name=tool_name, error=message)
+    return message
+
+
 # ============================================================================
 # MCP SERVER MANAGEMENT ENDPOINTS
 # ============================================================================
@@ -428,7 +450,7 @@ async def register_mcp_server(
         pinned = await check_outbound_url(registration.server_url)
     except OutboundURLRefused as e:
         log.warning("mcp_server_url_refused", organization_id=organization_id, reason=str(e))
-        raise HTTPException(status_code=400, detail="MCP server URL not allowed: %s" % e)
+        raise HTTPException(status_code=400, detail="MCP server URL not allowed: %s" % e.told)
     
     # Validate MCP server is reachable
     try:
@@ -463,10 +485,10 @@ async def register_mcp_server(
         )
     except Exception as e:
         log.error("mcp_discovery_failed", error=str(e)[:200])
-        raise HTTPException(
-            status_code=400,
-            detail=f"Failed to discover MCP server: {str(e)[:100]}"
-        )
+        # Cleaned before it is cut: a cut can leave the start of a secret
+        cleaned = redact_value(str(e))
+        message = cleaned[:100] if isinstance(cleaned, str) else "the error's text is withheld"
+        raise HTTPException(status_code=400, detail=f"Failed to discover MCP server: {message}")
     
     # Extract tools from manifest
     tools = mcp_manifest.get("tools", [])
@@ -949,35 +971,13 @@ async def invoke_tool(
 
     except OutboundURLRefused as e:
         status = "failed"
-        error_message = f"MCP server URL not allowed: {e}"
+        error_message = _ADDRESS_REFUSED
         log.warning("tool_invocation_url_refused", tool_name=invocation.tool_name, reason=str(e))
-        
-    except httpx.ConnectError:
-        status = "failed"
-        error_message = f"Cannot connect to MCP server at {tool['mcp_server_url']}"
-        log.error("tool_invocation_connect_failed", 
-                 tool_name=invocation.tool_name,
-                 mcp_url=tool["mcp_server_url"])
-        
-    except httpx.TimeoutException:
-        status = "failed"
-        error_message = f"Tool execution timed out after {invocation.timeout}s"
-        log.error("tool_invocation_timeout", tool_name=invocation.tool_name)
-        
-    except httpx.HTTPStatusError as e:
-        status = "failed"
-        error_message = str(e)[:200]
-        log.error("tool_invocation_http_error", 
-                 tool_name=invocation.tool_name,
-                 error=error_message)
-        
+
     except Exception as e:
         status = "failed"
-        error_message = str(e)[:200]
-        log.error("tool_invocation_failed", 
-                 tool_name=invocation.tool_name,
-                 error=error_message)
-    
+        error_message = _failure_message(e, tool, invocation.tool_name, invocation.timeout)
+
     duration_ms = int((time.time() - started_at) * 1000)
     
     # 5. DLP scan output
@@ -1016,9 +1016,10 @@ async def invoke_tool(
         pass  # Non-critical
     
     # 7. Log tool call
-    # A call that ran is logged before the answer is built: the tool has run, and an answer
-    # that cannot be sent must not take its row with it.
-    row = dict(
+    # Awaited, before the answer is built: a call that ran must not lose its row to an answer
+    # that cannot be sent, and a failed call raises below, where FastAPI would drop a
+    # background task with it.
+    await log_tool_call(
         organization_id=organization_id,
         session_id=session_id,
         tool_name=invocation.tool_name,
@@ -1035,11 +1036,7 @@ async def invoke_tool(
         status=status,
         error_message=error_message
     )
-    if status == "success":
-        await log_tool_call(**row)
-    else:
-        bt.add_task(log_tool_call, **row)
-    
+
     log.info("tool_invocation_complete",
              tool_name=invocation.tool_name,
              status=status,

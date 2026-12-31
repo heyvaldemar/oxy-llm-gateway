@@ -16,7 +16,7 @@ fi
 
 payload=$(cat <<'JSON'
 {
-  "model": "gpt-4.1-mini",
+  "model": "gpt-6-luna",
   "messages": [
     {
       "role": "system",

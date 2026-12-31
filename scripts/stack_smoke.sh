@@ -104,7 +104,7 @@ echo "the owner's session saves organization settings"
 
 step "request through the gateway"
 REPLY="$(printf 'header = "Authorization: Bearer %s"\n' "$OXY_API_KEY" | curl_h -X POST "$API_URL/v1/chat/completions" \
-  -H 'Content-Type: application/json' --data '{"model":"gpt-4.1-mini","stream":false,"messages":[{"role":"system","content":"You are a healthcheck bot for the Oxy Gateway. Always respond with exactly: pong from Oxy Gateway."},{"role":"user","content":"ping"}]}' \
+  -H 'Content-Type: application/json' --data '{"model":"gpt-6-luna","stream":false,"messages":[{"role":"system","content":"You are a healthcheck bot for the Oxy Gateway. Always respond with exactly: pong from Oxy Gateway."},{"role":"user","content":"ping"}]}' \
   | json "d['choices'][0]['message']['content']")"
 [ "$REPLY" = "pong from Oxy Gateway" ] || fail "gateway answered '$REPLY'"
 echo "gateway answered: $REPLY"
@@ -141,7 +141,7 @@ code="$(session | curl_h -o /dev/null -w '%{http_code}' -X DELETE "$API_URL/mana
 [ "$code" = 200 ] || fail "Delete project answered HTTP $code"
 code="$(printf 'header = "Authorization: Bearer %s"\n' "$OXY_API_KEY" | curl_h -o /dev/null -w '%{http_code}' \
   -X POST "$API_URL/v1/chat/completions" -H 'Content-Type: application/json' \
-  --data '{"model":"gpt-4.1-mini","stream":false,"messages":[{"role":"user","content":"ping"}]}')"
+  --data '{"model":"gpt-6-luna","stream":false,"messages":[{"role":"user","content":"ping"}]}')"
 [ "$code" = 401 ] || fail "the deleted project's key, used a moment before, answered HTTP $code instead of 401"
 echo "deleting the project stopped its key at once"
 NEW_ID="$(session | curl_h -X POST "$API_URL/management/project" -H "X-CSRF-Token: $CSRF" -b "csrf_token=$CSRF" \

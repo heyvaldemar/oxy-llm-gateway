@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from fastapi import FastAPI
 from types import SimpleNamespace
@@ -5,6 +6,8 @@ from types import SimpleNamespace
 from routes.guardrails import router as guardrails_router
 from tests._roles import RoleAwareClient
 from routes.proxy import router as proxy_router
+
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
 
 
 class FakeTable:
@@ -90,7 +93,8 @@ def test_guardrails_get_and_post():
     data = r.json()
     assert data["paused"] is False
 
-    r = client.post("/v1/guardrails", json={"paused": True, "auto_suspend_on_cost_spikes": False})
+    r = client.post("/v1/guardrails", json={"paused": True, "auto_suspend_on_cost_spikes": False},
+                    headers={"Authorization": "Bearer oxy_live_test"})
     assert r.status_code == 200
     data = r.json()
     assert data["paused"] is True

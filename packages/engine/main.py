@@ -53,6 +53,7 @@ from core import (
     DLP_PATTERNS,
 )
 from core.addons import get_org_add_ons, compute_project_limit
+from core.shared_keys import SWITCH as SHARED_KEYS_SWITCH
 from core.response_cache import (
     ResponseCache,
     RESPONSE_CACHE_TTL as DETERMINISTIC_RESPONSE_CACHE_TTL,
@@ -566,7 +567,14 @@ class SupabaseClient:
 async def lifespan(app: FastAPI):
     # Initialize shared resources in core module
     log.info("engine_startup", message="Oxy Engine initializing...")
-    
+    # Since 1.1.13 an environment key serves nobody the operator has not named. Say so once,
+    # rather than leave an upgrade to discover it request by request.
+    if SHARED_KEYS_SWITCH not in os.environ and any(
+            os.getenv(name) for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY")):
+        log.warning("provider_keys_not_shared",
+                    message=f"Provider keys are set in the environment and {SHARED_KEYS_SWITCH} is not: "
+                            "no organization may use them (DEPLOY.md).")
+
     # MEDIUM #3 fix: Add proper timeouts for all external calls
     timeout_config = httpx.Timeout(
         connect=5.0,   # 5 seconds to establish connection
@@ -674,7 +682,7 @@ limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(
     title="Oxy Engine API", 
-    version="1.1.12",
+    version="1.1.13",
     description="""
 # Oxy Engine - AI Control Plane
 
@@ -2095,8 +2103,8 @@ async def management_create_key(
     user_id: str = Depends(get_current_user_id)
 ):
     """
-    Create a new API key for a project.
-    Any organization member can create keys (developer role sufficient).
+    Create a new API key for a project. Owners and admins only, as on POST /v1/api-keys: whoever
+    issues keys can replace one that was revoked. Any member can revoke a key.
     """
     organization_id = None  # known once the project's is, for an error's log line
     try:
@@ -2119,19 +2127,18 @@ async def management_create_key(
         
         organization_id = projects[0]["organization_id"]
         
-        # Check if user is member of organization (any role can create keys)
-        is_member = await check_organization_permission(
+        may_issue = await check_organization_permission(
             user_id,
             organization_id,
-            required_role="developer"
+            required_role="admin"
         )
-        
-        if not is_member:
+
+        if not may_issue:
             raise HTTPException(
                 status_code=403,
-                detail="You are not a member of this organization"
+                detail="Only an owner or admin of the organization can create API keys"
             )
-        
+
         clean_name = sanitize_input(name)
         if not clean_name:
             clean_name = "Default"
@@ -2168,7 +2175,18 @@ async def management_create_key(
         
         new_record = res.json()[0]
         new_key_id = new_record['id']
-        
+
+        # The dashboard issues keys here, so this is where "who issued it" is answered. Written as
+        # soon as the row exists; the writer never raises.
+        from core.audit import log_admin_event
+        await log_admin_event(
+            organization_id=organization_id,
+            event_type="api_key.created",
+            actor_id=user_id,
+            actor_type="user",
+            metadata={"key_id": new_key_id, "prefix": key_prefix},
+        )
+
         async with core.resources.redis.pipeline(transaction=True) as pipe:
             # Hashes only: a key must never be readable from Redis.
             pipe.sadd(project_keys_set_name(project_id), new_hash)
@@ -2372,6 +2390,17 @@ async def management_delete_key(
             raise HTTPException(
                 status_code=503,
                 detail="The key was revoked, but its cached record could not be cleared: it can work for up to 5 more minutes.",
+            )
+        finally:
+            # The row is revoked by now, whatever happened to its cached record: record who did it.
+            # After the cache is cleared, so this write never delays the revocation.
+            from core.audit import log_admin_event
+            await log_admin_event(
+                organization_id=organization_id,
+                event_type="api_key.revoked",
+                actor_id=user_id,
+                actor_type="user",
+                metadata={"key_id": key_id, "prefix": rows[0].get("key_prefix")},
             )
 
         log.info("api_key_revoked", user_id=user_id, key_id=key_id, project_id=project_id)
@@ -2636,17 +2665,20 @@ async def metrics(credentials: HTTPBasicCredentials = Depends(HTTPBasic())):
     Requires HTTP Basic Authentication: without it, metrics expose
     spend, user count, request volume and costs to anyone who can reach the port.
     
-    Environment variables required:
+    Environment variables:
     - METRICS_USER: Username for Basic Auth (default: "admin")
-    - METRICS_PASSWORD: Password for Basic Auth (default: "changeme")
-    
+    - METRICS_PASSWORD: Password for Basic Auth. No default: the page is closed until it is set.
+
     Access via: curl -u admin:password http://localhost:8000/metrics
     Then configure Prometheus to scrape with basic_auth section.
     """
     # SECURITY FIX: Verify credentials using constant-time comparison
     metrics_user = os.getenv("METRICS_USER", "admin")
-    metrics_password = os.getenv("METRICS_PASSWORD", "changeme")
-    
+    metrics_password = os.getenv("METRICS_PASSWORD", "")
+
+    if not metrics_password:
+        raise HTTPException(status_code=403, detail="Metrics are closed until METRICS_PASSWORD is set")
+
     correct_username = secrets.compare_digest(credentials.username, metrics_user)
     correct_password = secrets.compare_digest(credentials.password, metrics_password)
     
@@ -2685,7 +2717,7 @@ async def health(request: Request):
     """
     health_status = {
         "status": "active",
-        "version": "1.1.12",
+        "version": "1.1.13",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
     

@@ -378,6 +378,10 @@ class _SessionsTable:
         self._update, self._filters = data, []
         return self
 
+    def select(self, *columns):
+        self._update, self._filters = None, []
+        return self
+
     def eq(self, col, val):
         self._filters.append((col, [val]))
         return self
@@ -389,7 +393,7 @@ class _SessionsTable:
     async def execute(self):
         hit = [r for r in self.rows if all(r.get(c) in vs for c, vs in self._filters)]
         for r in hit:
-            r.update(self._update)
+            r.update(self._update or {})
         return type("R", (), {"data": hit})
 
 
@@ -424,6 +428,88 @@ async def test_agents_route_kills_its_own_session(env):
     out = await kill_session(AGENT, SESSION, SessionKill(), auth={"organization_id": ORG, "user_id": "u1"})
     assert out["killed"] is True and rows[0]["status"] == "killed"
     assert await env.exists("oxy:session:%s:terminated" % SESSION)
+
+
+# ----------------------------------------------------------------------------- finished sessions
+# Up to 1.1.12 only a killed session was refused. An agent that marked its own session completed
+# went on under the same id, and the kill switch answered 404: it could no longer be stopped.
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["completed", "failed", "cancelled", "timeout"])
+async def test_a_finished_session_takes_no_more_requests(env, status):
+    from routes.proxy import AgentContextRefused, resolve_agent_context
+    resources.http_client = FakeHttp(_sessions(status=status))
+    with pytest.raises(AgentContextRefused) as exc:
+        await resolve_agent_context({"x-oxy-session-id": SESSION}, ORG)
+    assert (exc.value.status_code, exc.value.code) == (410, "session_finished")
+    assert "finished" in exc.value.message and "stopped" not in exc.value.hint
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["pending", "running"])
+async def test_a_session_under_way_is_served(env, status):
+    from routes.proxy import resolve_agent_context
+    resources.http_client = FakeHttp(_sessions(status=status))
+    assert (await resolve_agent_context({"x-oxy-session-id": SESSION}, ORG))["session_id"] == SESSION
+
+
+@pytest.mark.asyncio
+async def test_completing_a_session_drops_the_cached_copy(env):
+    from routes.agents import complete_session
+    from routes.proxy import AgentContextRefused, resolve_agent_context
+    resources.http_client = FakeHttp(_sessions())
+    await resolve_agent_context({"x-oxy-session-id": SESSION}, ORG)  # caches the live row
+    rows = [{"id": SESSION, "agent_id": AGENT, "organization_id": ORG, "status": "running"}]
+    resources.supabase = _Supabase(rows)
+    await complete_session(AGENT, SESSION, auth={"organization_id": ORG, "user_id": "u1"})
+    resources.http_client = FakeHttp(_sessions(status="completed"))
+    with pytest.raises(AgentContextRefused) as exc:
+        await resolve_agent_context({"x-oxy-session-id": SESSION}, ORG)
+    assert exc.value.code == "session_finished"
+
+
+@pytest.mark.asyncio
+async def test_a_finished_session_behind_a_cached_copy_is_refused_when_the_flag_is_unreadable(env, monkeypatch):
+    # The copy says running and Redis stops answering on the kill flag: the database's row decides,
+    # for a finished session as for a killed one.
+    from core.control import ControlUnavailable
+    from routes import proxy
+    resources.http_client = FakeHttp(_sessions())
+    await proxy.resolve_agent_context({"x-oxy-session-id": SESSION}, ORG)  # caches the live row
+    resources.http_client = FakeHttp(_sessions(status="completed"))
+
+    async def unreadable(session_id):
+        raise ControlUnavailable("kill flag unreadable")
+
+    monkeypatch.setattr(proxy, "is_session_terminated", unreadable)
+    with pytest.raises(proxy.AgentContextRefused) as exc:
+        await proxy.resolve_agent_context({"x-oxy-session-id": SESSION}, ORG)
+    assert (exc.value.status_code, exc.value.code) == (410, "session_finished")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status, word", [("completed", "finished"), ("timeout", "finished"), ("killed", "stopped")])
+async def test_stopping_a_session_that_is_over_says_so(env, status, word):
+    from fastapi import HTTPException
+    from routes.agents import SessionKill, kill_session
+    rows = [{"id": SESSION, "agent_id": AGENT, "organization_id": ORG, "status": status}]
+    resources.supabase = _Supabase(rows)
+    with pytest.raises(HTTPException) as exc:
+        await kill_session(AGENT, SESSION, SessionKill(), auth={"organization_id": ORG, "user_id": "u1"})
+    assert exc.value.status_code == 409 and word in exc.value.detail
+    assert rows[0]["status"] == status, "the record of how it ended stays"
+    # A copy cached while it ran must not outlive the operator's stop.
+    assert await env.exists("oxy:session:%s:terminated" % SESSION)
+
+
+@pytest.mark.asyncio
+async def test_a_stranger_learns_nothing_about_a_session_that_is_over(env):
+    from fastapi import HTTPException
+    from routes.agents import SessionKill, kill_session
+    resources.supabase = _Supabase([{"id": SESSION, "agent_id": AGENT, "organization_id": ORG, "status": "completed"}])
+    with pytest.raises(HTTPException) as exc:
+        await kill_session(AGENT, SESSION, SessionKill(), auth={"organization_id": OTHER_ORG, "user_id": "u2"})
+    assert exc.value.status_code == 404
+    assert not await env.exists("oxy:session:%s:terminated" % SESSION)
 
 
 # ----------------------------------------------------------------------------- response cache per organization

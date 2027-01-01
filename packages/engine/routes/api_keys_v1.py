@@ -6,17 +6,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from core import resources, SUPABASE_URL, log
-from core.audit import log_admin_event
+from core.audit import actor_type, log_admin_event
 from dependencies import (
     CacheData,
-    build_api_key_dependency,
+    build_person_dependency,
     forget_cached_api_key,
     get_user_and_key_from_api_key,
     get_supabase_headers,
+    require_org_admin,
 )
 
 router = APIRouter(prefix="/v1/api-keys", tags=["api-keys"])
-api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key)
+# Keys are managed by a signed-in person: a key that issues keys outlives its own revocation.
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 
 class ApiKeyCreateRequest(BaseModel):
@@ -56,7 +58,7 @@ def _safe_key(row: Dict[str, Any]) -> Dict[str, Any]:
 
 
 @router.get("")
-async def list_api_keys(key_data: CacheData = Depends(api_key_dependency)):
+async def list_api_keys(key_data: CacheData = Depends(person_dependency)):
     org_id = key_data["organization_id"]
     project_ids = await _org_project_ids(org_id)
     if not project_ids:
@@ -80,8 +82,9 @@ async def list_api_keys(key_data: CacheData = Depends(api_key_dependency)):
 @router.post("")
 async def create_api_key(
     body: ApiKeyCreateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
+    await require_org_admin(key_data)
     org_id = key_data["organization_id"]
     project_id = key_data["project_id"]
     user_id = key_data["user_id"]
@@ -107,12 +110,15 @@ async def create_api_key(
         res.raise_for_status()
         row = res.json()[0]
         try:
+            metadata = {"key_id": row.get("id"), "prefix": key_prefix}
+            if key_data.get("key_id"):
+                metadata["created_by_key_id"] = key_data["key_id"]
             await log_admin_event(
                 organization_id=org_id,
                 event_type="api_key.created",
                 actor_id=user_id,
-                actor_type="api_key",
-                metadata={"key_id": row.get("id"), "prefix": key_prefix},
+                actor_type=actor_type(key_data),
+                metadata=metadata,
             )
         except Exception:
             pass
@@ -130,7 +136,7 @@ async def create_api_key(
 
 
 @router.delete("/{key_id}")
-async def revoke_api_key(key_id: str, key_data: CacheData = Depends(api_key_dependency)):
+async def revoke_api_key(key_id: str, key_data: CacheData = Depends(person_dependency)):
     org_id = key_data["organization_id"]
     project_ids = await _org_project_ids(org_id)
     if not project_ids:
@@ -163,7 +169,7 @@ async def revoke_api_key(key_id: str, key_data: CacheData = Depends(api_key_depe
                 organization_id=org_id,
                 event_type="api_key.revoked",
                 actor_id=key_data.get("user_id"),
-                actor_type="api_key",
+                actor_type=actor_type(key_data),
                 metadata={"key_id": key_id, "prefix": row.get("key_prefix")},
             )
         except Exception:

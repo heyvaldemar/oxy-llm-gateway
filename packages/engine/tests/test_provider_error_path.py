@@ -200,18 +200,35 @@ class Upstream:
 
     def __init__(self, status, body, raises=None):
         self.status, self.body, self.raises, self.calls = status, body, raises, []
+        self.timeouts = []
 
     async def get(self, url, params=None, headers=None, timeout=None):
         return Res(200, [])
 
     async def post(self, url, json=None, headers=None, timeout=None):
         self.calls.append(url)
+        self.timeouts.append(timeout)
         if self.raises is not None:
             raise self.raises
-        return httpx.Response(self.status, json=self.body, request=httpx.Request("POST", url))
+        written = {"content": self.body} if isinstance(self.body, bytes) else {"json": self.body}
+        return httpx.Response(self.status, request=httpx.Request("POST", url), **written)
 
-    def stream(self, *args, **kwargs):  # pragma: no cover - the request path tests do not stream
-        raise AssertionError("not used")
+    def stream(self, method, url, **kwargs):
+        self.calls.append(url)
+        upstream = self
+
+        class Silent:
+            """A stream that fails before its response, as `raises` says."""
+
+            async def __aenter__(self):
+                if upstream.raises is not None:
+                    raise upstream.raises
+                raise AssertionError("not used")
+
+            async def __aexit__(self, *error):
+                return False
+
+        return Silent()
 
 
 class Budget:
@@ -323,25 +340,42 @@ def test_every_log_error_safe_call_in_the_engine_passes_a_logger_an_event_and_an
 # ----------------------------------------------------------------------------- what a failed request leaves
 # Up to 1.1.3 the row and the refund of a request the provider could not serve were queued as a
 # background task and then an error was raised; FastAPI drops the tasks of a request that raises.
+# Up to 1.1.12 the reservation also came back when the provider had the request and did not answer,
+# so requests that outlasted the gateway's wait spent past a budget with no limit.
+RETURNED, KEPT = False, True
 FAILURES = [
-    # model, env var holding the provider key (None: no key anywhere), provider's answer or failure, expected status and code
-    pytest.param(MODEL, "OPENAI_API_KEY", (500, {"error": {"message": "down"}}, None), 500, "PROVIDER_HTTP_ERROR", id="openai-500"),
-    pytest.param("claude-3-5-haiku-20241022", "ANTHROPIC_API_KEY", (429, {"error": {"message": "slow"}}, None), 429, "PROVIDER_HTTP_ERROR", id="anthropic-429"),
-    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ConnectError("connection dropped")), 502, "PROVIDER_UNREACHABLE", id="connection-dropped"),
-    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ReadTimeout("no answer")), 502, "PROVIDER_UNREACHABLE", id="no-answer"),
-    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, RuntimeError("the adapter broke")), 500, "PROVIDER_UNKNOWN_ERROR", id="unexpected"),
-    pytest.param(MODEL, None, (0, None, None), 400, None, id="no-provider-key"),
-    pytest.param("gemini-1.5-flash", "GOOGLE_API_KEY", (0, None, None), 400, "PROVIDER_CONFIG_MISSING", id="key-the-adapter-refuses"),
+    # model, env var holding the provider key (None: no key anywhere), provider's answer or failure,
+    # expected status and code, whether the reservation stays spent
+    pytest.param(MODEL, "OPENAI_API_KEY", (500, {"error": {"message": "down"}}, None), 500, "PROVIDER_HTTP_ERROR", RETURNED, id="openai-500"),
+    pytest.param("claude-3-5-haiku-20241022", "ANTHROPIC_API_KEY", (429, {"error": {"message": "slow"}}, None), 429, "PROVIDER_HTTP_ERROR", RETURNED, id="anthropic-429"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ConnectError("connection refused")), 502, "PROVIDER_UNREACHABLE", RETURNED, id="no-connection"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ConnectTimeout("no connection")), 502, "PROVIDER_UNREACHABLE", RETURNED, id="connect-timeout"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.PoolTimeout("no free connection")), 502, "PROVIDER_UNREACHABLE", RETURNED, id="pool-timeout"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ReadTimeout("no answer")), 502, "PROVIDER_UNREACHABLE", KEPT, id="no-answer"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.WriteTimeout("half sent")), 502, "PROVIDER_UNREACHABLE", KEPT, id="write-timeout"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.ReadError("reset")), 502, "PROVIDER_UNREACHABLE", KEPT, id="connection-reset"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, httpx.RemoteProtocolError("closed with no answer")), 502, "PROVIDER_UNREACHABLE", KEPT, id="connection-dropped"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (504, {"error": {"message": "gateway timeout"}}, None), 504, "PROVIDER_HTTP_ERROR", KEPT, id="openai-504"),
+    pytest.param("claude-3-5-haiku-20241022", "ANTHROPIC_API_KEY", (524, {"error": {"message": "timeout"}}, None), 524, "PROVIDER_HTTP_ERROR", KEPT, id="anthropic-524"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (200, b"<html>not an answer", None), 502, "PROVIDER_UNREADABLE_ANSWER", KEPT, id="unreadable-answer"),
+    pytest.param(MODEL, "OPENAI_API_KEY", (0, None, RuntimeError("the adapter broke")), 500, "PROVIDER_UNKNOWN_ERROR", KEPT, id="unexpected"),
+    pytest.param("ollama/llama3", None, (0, None, httpx.ConnectError("not running")), 502, "PROVIDER_HTTP_ERROR", RETURNED, id="local-not-running"),
+    pytest.param("ollama/llama3", None, (0, None, httpx.ReadTimeout("still thinking")), 502, "PROVIDER_HTTP_ERROR", KEPT, id="local-no-answer"),
+    pytest.param(MODEL, None, (0, None, None), 400, None, RETURNED, id="no-provider-key"),
+    pytest.param("gemini-1.5-flash", "GOOGLE_API_KEY", (0, None, None), 400, "PROVIDER_CONFIG_MISSING", RETURNED, id="key-the-adapter-refuses"),
 ]
 
 
-@pytest.mark.parametrize("model, env, provider, expected_status, expected_code", FAILURES)
-def test_a_request_the_provider_could_not_serve_is_recorded_and_its_reservation_returned(
-        gateway, monkeypatch, model, env, provider, expected_status, expected_code):
+@pytest.mark.parametrize("model, env, provider, expected_status, expected_code, kept", FAILURES)
+def test_a_request_the_provider_could_not_serve_is_recorded_and_its_reservation_settled(
+        gateway, monkeypatch, model, env, provider, expected_status, expected_code, kept):
     if env == "GOOGLE_API_KEY":
         monkeypatch.setenv(env, "not-a-google-key")
     elif env:
         monkeypatch.setenv(env, "proof-" + secrets.token_urlsafe(18))
+    if model.startswith("ollama/"):  # a local model with a price: its budget is capped too
+        monkeypatch.setenv("LOCAL_PROMPT_PRICE_PER_MILLION", "100")
+        monkeypatch.setenv("LOCAL_COMPLETION_PRICE_PER_MILLION", "100")
     status, body, raises = provider
     g = gateway(status, body, raises, budget=5)
     r = _chat(g.client, model)
@@ -349,10 +383,44 @@ def test_a_request_the_provider_could_not_serve_is_recorded_and_its_reservation_
     if expected_code:
         assert r.json()["detail"]["error"]["code"] == expected_code
     assert len(g.budget.reserved) == 1 and g.budget.reserved[0] > 0, "the request reserved budget"
-    # One row, with the status error, carrying the reserved amount: record_request gives it back
-    # (it adjusts the budget by cost minus reserved, and the cost is 0).
-    assert [(row["status"], row["reserved_amount"], row["cost"]) for row in g.rows] == [("error", g.budget.reserved[0], 0)]
+    reserved = g.budget.reserved[0]
+    # One row, with the status error, carrying the reserved amount. record_request adjusts the budget
+    # by cost minus reserved: a cost of 0 gives it back, a cost equal to it keeps it spent.
+    assert [(row["status"], row["reserved_amount"], row["cost"], row["threat_type"]) for row in g.rows] == [
+        ("error", reserved, reserved if kept else 0, "no_answer" if kept else "none")]
+    assert g.rows[0]["threat"] == "safe"
     assert g.rows[0]["organization_id"] == KEY["organization_id"] and g.rows[0]["api_key_id"] == KEY["key_id"]
+
+
+@pytest.mark.parametrize("error, kept", [
+    (httpx.ReadTimeout("no answer"), KEPT), (httpx.ConnectError("refused"), RETURNED),
+    (httpx.ConnectTimeout("no connection"), RETURNED),
+], ids=["no-answer", "no-connection", "connect-timeout"])
+def test_a_stream_that_never_answered_is_settled_the_same_way(gateway, monkeypatch, error, kept):
+    monkeypatch.setenv("OPENAI_API_KEY", "proof-" + secrets.token_urlsafe(18))
+    g = gateway(0, None, error, budget=5)
+    r = g.client.post("/v1/chat/completions",
+                      json={"model": MODEL, "stream": True, "messages": [{"role": "user", "content": "hello"}]},
+                      headers={"Authorization": "Bearer oxy_live_test"})
+    assert r.status_code == 200 and "stream_interrupted" in r.text, r.text
+    reserved = g.budget.reserved[0]
+    assert reserved > 0 and len(g.rows) == 1
+    assert g.rows[0]["status"] == "error" and g.rows[0]["cost"] == (reserved if kept else 0), g.rows[0]
+
+
+@pytest.mark.parametrize("model, env", [
+    (MODEL, "OPENAI_API_KEY"), ("claude-3-5-haiku-20241022", "ANTHROPIC_API_KEY"), ("gemini-1.5-flash", "GOOGLE_API_KEY"),
+])
+@pytest.mark.parametrize("setting, waits", [(None, 60.0), ("420", 420.0), ("soon", 60.0), ("0", 60.0), ("inf", 60.0)])
+def test_the_operator_sets_how_long_the_gateway_waits_for_a_whole_answer(gateway, monkeypatch, model, env, setting, waits):
+    monkeypatch.setenv(env, "AIza" + "x" * 35 if env == "GOOGLE_API_KEY" else "proof-" + secrets.token_urlsafe(18))
+    if setting is None:
+        monkeypatch.delenv("PROVIDER_TIMEOUT_SECONDS", raising=False)
+    else:
+        monkeypatch.setenv("PROVIDER_TIMEOUT_SECONDS", setting)
+    g = gateway(500, {"error": {"message": "down"}})
+    _chat(g.client, model)
+    assert g.upstream.timeouts == [waits]
 
 
 def test_a_failed_request_that_reserved_nothing_is_recorded_all_the_same(gateway, monkeypatch):

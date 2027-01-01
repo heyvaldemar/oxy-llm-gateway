@@ -133,6 +133,7 @@ PROVIDER_ERROR_WAIT_S = 150  # the engine waits 60 s for a provider that says no
 # about half a minute to scan, on the event loop; now milliseconds.
 DLP_HOSTILE_CHARS = 200_000
 DLP_LINEAR_LIMIT_S = 10
+CLAUDE_MODEL = "claude-proof-model"  # routed to the Anthropic adapter; the fake answers for it
 
 # MCP servers: the overlay names the fake's alias mcp-allowed:9000 in MCP_ALLOWED_HOSTS.
 # The same container under its other name, and the stack's other inside addresses,
@@ -484,6 +485,94 @@ def dlp_model_names(tenants):
             "requests": t.sent, "rows": len(rows), "with_a_secret": with_secret, "without": without}
 
 
+def _call_history(arguments):
+    return [{"role": "assistant", "content": "working", "tool_calls": [
+        {"id": "call_1", "type": "function", "function": {"name": "f", "arguments": arguments}}]},
+        {"role": "tool", "tool_call_id": "call_1", "content": "ok"}]
+
+
+def _then(content):
+    return [{"role": "assistant", "content": "ok"}, {"role": "user", "content": content}]
+
+
+# Each takes a text and gives what a request carries it in: messages after the first one, and
+# fields of the body. Up to 1.1.12 the scan read only a message's text and a tool's definition.
+DLP_FORMS = {
+    "tool_call_arguments": lambda s: (_call_history(json.dumps({"k": s})), {}),
+    "tool_call_arguments_escaped": lambda s: (
+        _call_history('{"k": "%s"}' % "".join("\\u%04x" % ord(c) for c in s)), {}),
+    "function_call_arguments": lambda s: ([{"role": "assistant", "content": "working",
+                                            "function_call": {"name": "f", "arguments": json.dumps({"k": s})}}], {}),
+    "message_name": lambda s: ([{"role": "assistant", "content": "ok", "name": s}], {}),
+    "content_object": lambda s: (_then({"text": s}), {}),
+    "content_bare_strings": lambda s: (_then([s]), {}),
+    "refusal_part": lambda s: ([{"role": "assistant", "content": [{"type": "refusal", "refusal": s}]}], {}),
+    "tool_result_block": lambda s: (_then([{"type": "tool_result", "tool_use_id": "t", "content": s}]), {}),
+    "document_text_source": lambda s: (_then(
+        [{"type": "document", "source": {"type": "text", "media_type": "text/plain", "data": s}}]), {}),
+    "part_without_type": lambda s: (_then([{"text": s}]), {}),
+    "split_over_parts": lambda s: (_then([{"type": "text", "text": s[:7]}, {"type": "text", "text": s[7:]}]), {}),
+    "split_over_untyped_parts": lambda s: (_then([{"text": s[:7]}, s[7:]]), {}),
+    "model": lambda s: ([], {"model": s}),
+    "metadata": lambda s: ([], {"metadata": {"note": s}}),
+    "user": lambda s: ([], {"user": s}),
+    "prediction": lambda s: ([], {"prediction": {"type": "content", "content": s}}),
+    "response_format": lambda s: ([], {"response_format": {"type": "json_schema", "json_schema": {
+        "name": "a", "description": s, "schema": {"type": "object"}}}}),
+    "stop": lambda s: ([], {"stop": [s]}),
+    "prompt_cache_key": lambda s: ([], {"prompt_cache_key": s}),
+    "custom_tool": lambda s: ([], {"tools": [{"type": "custom", "custom": {"name": "f", "description": s}}]}),
+    "key_beside_function": lambda s: ([], {"tools": [
+        {"type": "function", "function": {"name": "f", "parameters": {"type": "object"}}, "examples": [s]}]}),
+}
+
+
+def dlp_forms(tenants):
+    """The same secret in every place a request can carry one, through each adapter: refused, and
+    nothing of the request reaches the provider. The same request without it is served."""
+    t = Tenant("dlpforms", Decimal("0"))
+    tenants.append(t)
+    own_provider_key(t, "google", "AIza")
+    own_provider_key(t, "anthropic", "sk-ant-proof-")
+    adapters = {"openai": MODEL, "anthropic": CLAUDE_MODEL, "google": GEMINI_MODEL, "local": LOCAL_MODEL}
+    fake_reset()
+    not_refused, not_served, sent = [], [], {name: {} for name in adapters}
+    for adapter, model in adapters.items():
+        for form, build in DLP_FORMS.items():
+            if form == "model" and adapter != "openai":  # the name picks the adapter: one is enough
+                continue
+            for kind, text, wanted in (("secret", synthetic_secrets()["github_token"], 451),
+                                       ("clean", "nothing secret here", 200)):
+                if form == "model" and kind == "clean":
+                    continue
+                messages, fields = build(text)
+                first = {"role": "user", "content": "[proof:dlpform:%s:%s:%s] hi" % (kind, adapter, form)}
+                t.sent += 1
+                st, _, _ = http("POST", API + "/v1/chat/completions",
+                                {"model": model, "messages": [first] + messages, **fields},
+                                {"Authorization": "Bearer " + t.key})
+                if st != wanted:
+                    (not_refused if kind == "secret" else not_served).append("%s:%s:%s" % (adapter, form, st))
+    bodies = json.dumps([r["body"] for r in fake_requests() + fake_gemini()])
+    reached = sorted(set(re.findall(r"\[proof:dlpform:secret:[a-z]+:[a-z_]+\]", bodies)))
+    for adapter in adapters:
+        sent[adapter] = {"forms": len([f for f in DLP_FORMS if adapter == "openai" or f != "model"]),
+                         "clean_arrived": len(set(re.findall(r"\[proof:dlpform:clean:%s:[a-z_]+\]" % adapter, bodies)))}
+    arrived = all(v["clean_arrived"] == len(DLP_FORMS) - 1 for v in sent.values())
+    # The one request whose model name was the secret left a row, and the row does not hold it.
+    named = []
+    for _ in range(30):
+        named = psql("SELECT CASE WHEN model ~ 'ghp_' THEN 'kept' ELSE model END FROM request_logs "
+                     "WHERE organization_id = '%s' AND model ~ '(ghp_|REDACTED)'" % t.org)
+        if named:
+            break
+        time.sleep(1)
+    unnamed = named == ["[REDACTED_GITHUB_TOKEN]"]
+    return {"ok": not not_refused and not not_served and not reached and arrived and unnamed, "forms": len(DLP_FORMS),
+            "adapters": sent, "not_refused": not_refused, "clean_not_served": not_served,
+            "secret_requests_that_reached_a_provider": reached, "row_of_a_model_named_by_a_secret": named}
+
+
 def proof_dlp(results, tenants):
     t = Tenant("dlp", Decimal("0"))
     tenants.append(t)
@@ -501,19 +590,44 @@ def proof_dlp(results, tenants):
         per_type[name]["reached_provider"] = name in reached
     streamed = dlp_streamed_tool_call(tenants)
     names = dlp_model_names(tenants)
-    # The scan is linear: a prompt built for the 1.1.0 patterns' worst case is answered in seconds.
+    forms = dlp_forms(tenants)
+    # The scan is linear: a prompt built for the 1.1.0 patterns' worst case is answered in seconds,
+    # and so is one in the arguments of a tool call sent back as history.
     # Last on purpose: a scan that is not linear holds the engine, and a step after it would not finish.
     hostile = "[proof:dlp:linear] " + "%" * DLP_HOSTILE_CHARS + " " + "eyJ" * (DLP_HOSTILE_CHARS // 3)
     started = time.time()
     linear_status, _ = t.chat(hostile)
     linear_s = round(time.time() - started, 2)
-    linear_ok = linear_status == 200 and linear_s < DLP_LINEAR_LIMIT_S
-    ok = not reached and control_status == 200 and linear_ok and streamed["ok"] and names["ok"]
+    arguments = json.dumps({"q": "%" * DLP_HOSTILE_CHARS + " " + "eyJ" * (DLP_HOSTILE_CHARS // 3) + "\\" * 1000})
+    started = time.time()
+    t.sent += 1
+    history_status, _, _ = http("POST", API + "/v1/chat/completions",
+                                {"model": MODEL, "messages": [{"role": "user", "content": "[proof:dlp:linear] hi"}]
+                                 + _call_history(arguments)},
+                                {"Authorization": "Bearer " + t.key})
+    history_s = round(time.time() - started, 2)
+    # And one for the shape of a file: a field that may hold one, with line breaks and then no file.
+    odd_file = "a" + "\n" * DLP_HOSTILE_CHARS + "!"
+    started = time.time()
+    t.sent += 1
+    file_status, _, _ = http("POST", API + "/v1/chat/completions",
+                             {"model": MODEL, "messages": [{"role": "user", "content": [
+                                 {"type": "text", "text": "[proof:dlp:linear] hi"},
+                                 {"type": "input_audio", "input_audio": {"data": odd_file, "format": "wav"}}]}]},
+                             {"Authorization": "Bearer " + t.key})
+    file_s = round(time.time() - started, 2)
+    linear_ok = (linear_status == 200 and linear_s < DLP_LINEAR_LIMIT_S
+                 and history_status == 200 and history_s < DLP_LINEAR_LIMIT_S
+                 and file_status == 200 and file_s < DLP_LINEAR_LIMIT_S)
+    ok = not reached and control_status == 200 and linear_ok and streamed["ok"] and names["ok"] and forms["ok"]
     results["dlp"] = {"ok": ok, "secret_types": len(secrets), "reached_provider": len(reached),
                       "reached_types": reached, "control_request_status": control_status,
                       "hostile_prompt": {"chars": len(hostile), "status": linear_status, "seconds": linear_s,
                                          "limit_seconds": DLP_LINEAR_LIMIT_S},
-                      "streamed_tool_calls": streamed, "model_names": names, "per_type": per_type}
+                      "hostile_tool_call_history": {"chars": len(arguments), "status": history_status,
+                                                    "seconds": history_s},
+                      "hostile_file_field": {"chars": len(odd_file), "status": file_status, "seconds": file_s},
+                      "forms": forms, "streamed_tool_calls": streamed, "model_names": names, "per_type": per_type}
 
 
 def proof_kill(results, tenants):
@@ -638,10 +752,10 @@ def request_log_counts(org):
 
 
 def proof_providererrors(results, tenants):
-    """A request the provider could not serve is still audited, and the budget reserved for it comes
-    back. Up to 1.1.3 the row and the refund were queued as a background task and then an error was
-    raised, which drops them: 9 such requests left no row and kept 9 reservations as spent, so the
-    project could spend less than its budget (never more) for good."""
+    """A request the provider could not serve is still audited. The budget reserved for it comes back
+    when the provider answered with an error, and stays spent when the provider had the request and
+    did not answer. Up to 1.1.3 such requests left no row. Up to 1.1.12 an unanswered one gave its
+    reservation back, so requests that outlasted the gateway's wait spent past a budget with no limit."""
     t = Tenant("providererrors", PROVIDER_ERROR_BUDGET_USD)
     tenants.append(t)
     fake_reset()
@@ -659,39 +773,44 @@ def proof_providererrors(results, tenants):
     time.sleep(1)
     rows_after, spend_after = request_log_counts(t.org), spend_counter(t.project)
 
-    # What the budget still buys: every request it bought before, and then no more.
+    # What the budget still buys: what was not spent or kept, and then no more.
     unit = unit_cost()
-    affordable = int((PROVIDER_ERROR_BUDGET_USD - spend_before) / unit)
+    kept = spend_after - spend_before
+    marked = int(psql("SELECT count(*) FROM request_logs WHERE organization_id = '%s' AND threat_type = 'no_answer'"
+                      % t.org)[0])
+    affordable = int((PROVIDER_ERROR_BUDGET_USD - spend_after) / unit)
     served = [t.chat("[proof:providererrors:after:%d] ping" % i)[0] for i in range(affordable)]
     over = t.chat("[proof:providererrors:over] ping")[0]
 
     n = len(jobs)
+    unanswered = PROVIDER_ERRORS_PER_MODE * sum(1 for m in PROVIDER_ERROR_MODES if m != "500")
     ok = (all(statuses[m] == [PROVIDER_ERROR_STATUS[m]] * PROVIDER_ERRORS_PER_MODE for m in PROVIDER_ERROR_MODES)
           and reached == n
           and rows_after.get("error") == n and sum(rows_after.values()) == sum(rows_before.values()) + n
-          and spend_after == spend_before
+          and marked == unanswered and abs(kept - unanswered * unit) < Decimal("0.000002")
           and served.count(200) == affordable and over == 402)
     results["providererrors"] = {
         "ok": ok, "failed_requests": n, "modes": list(PROVIDER_ERROR_MODES), "reached_provider": reached,
         "statuses": statuses, "audit_rows_error": rows_after.get("error", 0), "audit_rows_before": rows_before,
         "audit_rows_after": rows_after, "budget_usd": str(PROVIDER_ERROR_BUDGET_USD), "reservation_usd": str(unit),
         "spend_before_usd": str(spend_before), "spend_after_usd": str(spend_after),
-        "kept_reservations_usd": str(spend_after - spend_before),
+        "unanswered_requests": unanswered, "rows_marked_no_answer": marked, "kept_reservations_usd": str(kept),
         "served_after": served.count(200), "affordable": affordable, "next_request_status": over,
     }
 
 
-def own_google_key(tenant):
-    """Give the tenant's organization a Google key of its own: made inside Postgres, stored in the
+def own_provider_key(tenant, provider, prefix):
+    """Give the tenant's organization a provider key of its own: made inside Postgres, stored in the
     bundled vault and pointed at by the organization's providers row, as the dashboard does. The
     value comes back on stdout only, so it is on no command line. Returns it for comparison."""
     out = psql(
-        "WITH k AS (SELECT 'AIza' || substr(translate(encode(gen_random_bytes(30), 'base64'), '+/=', '-_x'), 1, 35) AS v), "
-        "s AS (SELECT vault.create_secret(k.v, 'proof_google_%(run)s') AS id, k.v FROM k), "
+        "WITH k AS (SELECT '%(prefix)s' || substr(translate(encode(gen_random_bytes(30), 'base64'), '+/=', '-_x'), 1, 35) AS v), "
+        "s AS (SELECT vault.create_secret(k.v, 'proof_%(provider)s_%(run)s') AS id, k.v FROM k), "
         "p AS (INSERT INTO providers (organization_id, user_id, provider_name, key_secret_id) "
-        "SELECT '%(org)s', (SELECT user_id FROM projects WHERE id = '%(project)s'), 'google', s.id FROM s RETURNING 1) "
-        "SELECT s.v FROM s, p" % {"run": uuid.uuid4().hex[:10], "org": tenant.org, "project": tenant.project})
-    assert len(out) == 1 and out[0].startswith("AIza") and len(out[0]) == 39, "storing a Google key failed"
+        "SELECT '%(org)s', (SELECT user_id FROM projects WHERE id = '%(project)s'), '%(provider)s', s.id FROM s RETURNING 1) "
+        "SELECT s.v FROM s, p" % {"prefix": prefix, "provider": provider, "run": uuid.uuid4().hex[:10],
+                                  "org": tenant.org, "project": tenant.project})
+    assert len(out) == 1 and out[0].startswith(prefix) and len(out[0]) == len(prefix) + 35, "storing a %s key failed" % provider
     return out[0]
 
 
@@ -703,7 +822,7 @@ def proof_providerkeys(results, tenants):
     a = Tenant("providerkeys_a", Decimal("0"))
     b = Tenant("providerkeys_b", Decimal("0"))
     tenants += [a, b]
-    keys = {"a": own_google_key(a), "b": own_google_key(b)}
+    keys = {"a": own_provider_key(a, "google", "AIza"), "b": own_provider_key(b, "google", "AIza")}
     assert keys["a"] != keys["b"]
     fake_reset()
     who = {"a": a, "b": b}
@@ -757,18 +876,76 @@ def proof_revoke(results, tenants):
     t = Tenant("revoke", Decimal("0"))
     tenants.append(t)
     fake_reset()
-    made = http("POST", API + "/v1/api-keys", {"name": "proof-revoke"}, {"Authorization": "Bearer " + t.key})
+    made = http("POST", API + "/v1/api-keys", {"name": "proof-revoke"}, t.jwt_headers())
     second_key = take("creating a key", made, "secret", ok=(200, 201))
     key_id = take("creating a key", made, "id", ok=(200, 201))
     assert str(second_key).startswith("oxy_"), "creating a key failed: what it gave is not an Oxy key"
     before, _ = t.chat("[proof:revoke:before] ping", key=second_key)  # caches the key
-    rst, _, _ = http("DELETE", "%s/v1/api-keys/%s" % (API, key_id), None, {"Authorization": "Bearer " + t.key})
+    rst, _, _ = http("DELETE", "%s/v1/api-keys/%s" % (API, key_id), None, t.jwt_headers())
     after = [t.chat("[proof:revoke:after:%d] ping" % i, key=second_key, counted=False)[0] for i in range(10)]
     reached_after = len(tagged(fake_requests(), "[proof:revoke:after:"))
     ok = before == 200 and rst == 200 and all(s == 401 for s in after) and reached_after == 0
     results["revoke"] = {
         "ok": ok, "status_before_revoke": before, "revoke_status": rst, "requests_after_revoke": len(after),
         "refused_401": sum(1 for s in after if s == 401), "reached_provider_after_revoke": reached_after,
+    }
+
+
+def proof_keyrights(results, tenants):
+    """An Oxy API key, the thing an agent holds, does not manage the gateway, and neither does a
+    developer's own account issue keys. Up to 1.1.12 any key could make itself a spare and lift
+    the organization's pause, and a developer could make a key after theirs was revoked."""
+    t = Tenant("keyrights", Decimal("0"))
+    tenants.append(t)
+    fake_reset()
+    by_key = {"Authorization": "Bearer " + t.key}
+    developer = developer_of(t)
+    count = lambda: int(psql("SELECT count(*) FROM api_keys k JOIN projects p ON p.id = k.project_id "
+                             "WHERE p.organization_id = '%s'" % t.org)[0])
+    spare = lambda headers: [http("POST", API + "/v1/api-keys", {"name": "proof-spare"}, headers)[0],
+                             http("POST", "%s/management/key?projectId=%s&name=proof-spare" % (API, t.project),
+                                  None, headers)[0]]
+    lift = lambda headers: http("POST", API + "/v1/guardrails", {"paused": False}, headers)[0]
+
+    keys_before = count()
+    paused = http("POST", API + "/v1/guardrails", {"paused": True}, t.jwt_headers())[0]
+    by_the_key = {"new_key": spare(by_key), "lift_pause": lift(by_key)}
+    by_the_developer = {"new_key": spare(developer), "lift_pause": lift(developer)}
+    held = [t.chat("[proof:keyrights:held:%d] ping" % i)[0] for i in range(3)]
+    reached = len(tagged(fake_requests(), "[proof:keyrights:held:"))
+    keys_after = count()
+    resumed = lift(t.jwt_headers())
+    served = t.chat("[proof:keyrights:resumed] ping")[0]
+
+    refused = all(status in (401, 403) for answers in (by_the_key, by_the_developer)
+                  for status in answers["new_key"] + [answers["lift_pause"]])
+    ok = (paused == 200 and refused and keys_after == keys_before and reached == 0
+          and all(status == 403 for status in held) and resumed == 200 and served == 200)
+    results["keyrights"] = {
+        "ok": ok, "pause_status": paused, "by_an_api_key": by_the_key, "by_a_developer": by_the_developer,
+        "keys_before": keys_before, "keys_after": keys_after, "requests_while_paused": held,
+        "reached_provider_while_paused": reached, "resume_by_owner": resumed, "request_after": served,
+    }
+
+
+def proof_sharedkeys(results, tenants):
+    """The operator's own provider key serves only the organizations the operator names. Up to
+    1.1.12 it served every organization without a key of its own, and anyone can sign up."""
+    named = Tenant("sharedkeys-named", Decimal("0"))
+    stranger = Tenant("sharedkeys-stranger", Decimal("0"))
+    tenants.extend([named, stranger])
+    fake_reset()
+    try:
+        engine_with(PROOFS_SHARED_KEYS=named.org)
+        served = named.chat("[proof:sharedkeys:named] ping")[0]
+        refused = [stranger.chat("[proof:sharedkeys:stranger:%d] ping" % i)[0] for i in range(5)]
+    finally:
+        engine_with(PROOFS_SHARED_KEYS="")  # the overlay's own value again
+    reached = len(tagged(fake_requests(), "[proof:sharedkeys:stranger:"))
+    ok = served == 200 and refused == [400] * len(refused) and reached == 0
+    results["sharedkeys"] = {
+        "ok": ok, "named_organization_status": served, "other_organization_statuses": refused,
+        "reached_provider_from_the_other": reached,
     }
 
 
@@ -1306,10 +1483,10 @@ def proof_mcpaccess(results, tenants):
     st_resume, _, _ = http("POST", "%s/v1/agents/%s/resume" % (API, agent_id), {}, t.jwt_headers())
     serve("agent_resumed", invoke(session=session))
     by_key = {"Authorization": "Bearer " + t.key}
-    st_stop, _, _ = http("POST", API + "/v1/guardrails", {"paused": True}, by_key)
+    st_stop, _, _ = http("POST", API + "/v1/guardrails", {"paused": True}, t.jwt_headers())
     refuse("paused_organization", 403, invoke(session=session))
     refuse("paused_organization_call_without_a_session", 403, invoke())
-    st_start, _, _ = http("POST", API + "/v1/guardrails", {"paused": False}, by_key)
+    st_start, _, _ = http("POST", API + "/v1/guardrails", {"paused": False}, t.jwt_headers())
     serve("organization_resumed", invoke(session=session))
     pause_statuses = {"agent_pause": st_pause, "agent_resume": st_resume,
                       "organization_pause": st_stop, "organization_resume": st_start}
@@ -1766,7 +1943,12 @@ def audit_interrupted_streams(tenants):
 
 def engine_with_minute_limit(limit):
     """Recreate the engine with RATE_LIMIT_PER_MINUTE=limit ("" for its own default)."""
-    compose("up", "-d", "--wait", "--no-deps", "engine", env={"PROOFS_RATE_LIMIT_PER_MINUTE": str(limit)})
+    engine_with(PROOFS_RATE_LIMIT_PER_MINUTE=str(limit))
+
+
+def engine_with(**settings):
+    """Recreate the engine with these settings of the proofs' overlay ("" for its own value)."""
+    compose("up", "-d", "--wait", "--no-deps", "engine", env=settings)
     for _ in range(90):
         if http("GET", API + "/health", timeout=3)[0] == 200:
             return
@@ -1837,8 +2019,8 @@ PROOFS = {"budget": proof_budget, "dlp": proof_dlp, "kill": proof_kill, "local":
           "providerkeys": proof_providerkeys, "providererrors": proof_providererrors, "mcp": proof_mcp, "mcpaccess": proof_mcpaccess, "approval": proof_approval,
           "toolanswers": proof_toolanswers,
           "toollog": proof_toollog, "cachemode": proof_cachemode, "tenancy": proof_tenancy,"revoke": proof_revoke, "failclosed": proof_failclosed, "surface": proof_surface,
-          "keys": proof_keys}
-ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "mcpaccess", "approval", "toolanswers", "toollog", "cachemode", "tenancy", "revoke", "failclosed", "surface", "keys", "audit"]
+          "keys": proof_keys, "keyrights": proof_keyrights, "sharedkeys": proof_sharedkeys}
+ORDER = ["budget", "dlp", "kill", "local", "providerkeys", "providererrors", "mcp", "mcpaccess", "approval", "toolanswers", "toollog", "cachemode", "tenancy", "revoke", "keyrights", "sharedkeys", "failclosed", "surface", "keys", "audit"]
 
 
 KEY_SHAPES = re.compile(

@@ -1,8 +1,11 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from types import SimpleNamespace
 
 from routes.requests import router as requests_router
+
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
 
 
 class FakeQuery:
@@ -101,7 +104,7 @@ def test_requests_endpoint_filters_and_limits():
     ]
 
     app = build_app(fake_logs)
-    client = TestClient(app)
+    client = TestClient(app, headers={"Authorization": "Bearer oxy_live_test"})
 
     # No filters -> returns both, ordered desc by created_at
     res = client.get("/v1/requests")

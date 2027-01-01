@@ -27,6 +27,7 @@ This documentation set reflects the current Oxy implementation in `packages/engi
 - Response Caching: `docs/features/response-caching.md`
 - Cost Attribution & CSV Export: `docs/analytics/cost-attribution.md`
 - Privacy Modes / Logging: `docs/security/privacy-modes.md`
+- Budgets, and what a failed request costs: `docs/security/budgets.md`
 - Rate Limiting / Security Headers / IP Protections: `docs/security/ip-protection.md`
 - Webhooks: `docs/features/webhooks.md`
 - Recipes: cloud, local, hybrid setups

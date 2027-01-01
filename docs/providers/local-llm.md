@@ -18,7 +18,7 @@ Oxy can route to local model runtimes such as Ollama, vLLM, or OpenAI-compatible
   - `VLLM_BASE_URL` (default http://localhost:8000)
   - `LOCAL_HTTP_BASE_URL` (optional OpenAI-compatible endpoint)
   - `LOCAL_MODEL_TIMEOUT` (default 120s)
-- Provider config: enable local providers via `/v1/providers/config` and allowed models.
+- Provider config: enable local providers via `/v1/providers/config`, signed in as an owner or admin, and allowed models.
 - Ensure network access from Oxy to the local runtime; secure the runtime (auth/WAF/segmentation).
 
 ## Sending requests

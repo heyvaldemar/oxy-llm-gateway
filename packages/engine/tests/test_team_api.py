@@ -1,9 +1,12 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests._roles import RoleAwareClient
 
 from routes.team_v1 import router as team_router
+
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
 
 
 def build_app(members, invites):

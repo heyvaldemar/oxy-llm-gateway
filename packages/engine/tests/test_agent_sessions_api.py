@@ -1,3 +1,4 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -103,6 +104,21 @@ def test_kill_agent_session():
     owned = [params for url, params in s.resources.http_client.calls if "agent_sessions" in url]
     assert owned and owned[0].get("organization_id") == "eq.org-1", "ownership is checked against the key's organization"
     assert any(u.endswith("/rpc/fn_kill_agent_session") for u in s.resources.http_client.posts)
+
+
+@pytest.mark.parametrize("status, word", [("completed", "finished"), ("killed", "stopped")])
+def test_stopping_a_session_that_is_over_says_so(monkeypatch, status, word):
+    app = build_app([{"id": SID, "status": status}])
+    from routes import agent_sessions_v1 as s
+    flagged = []
+
+    async def mark(session_id):
+        flagged.append(session_id)
+
+    monkeypatch.setattr(s, "mark_session_terminated", mark)
+    r = TestClient(app).post("/v1/agent-sessions/%s/kill" % SID, headers={"Authorization": "Bearer oxy"})
+    assert r.status_code == 409 and word in r.json()["detail"], r.text
+    assert s.resources.http_client.last_post is None and flagged == [SID]
 
 
 def test_kill_of_another_organizations_session_is_refused():

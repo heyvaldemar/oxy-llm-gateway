@@ -4,6 +4,11 @@ from core import resources, SUPABASE_URL, log
 from dependencies import get_supabase_headers
 
 
+def actor_type(caller: Dict[str, Any]) -> str:
+    """Who did it: an API key (only where the operator's switch lets one manage) or a person."""
+    return "api_key" if caller.get("key_id") else "user"
+
+
 async def log_admin_event(
     organization_id: str,
     event_type: str,

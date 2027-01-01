@@ -166,11 +166,14 @@ def test_an_answer_that_breaks_off_is_charged_and_scanned(streaming):
     assert row.threat_type != "none" and row.cost == row.reserved_amount
 
 
-def test_a_stream_that_fails_before_any_output_costs_nothing(streaming):
+def test_a_stream_that_breaks_before_any_output_keeps_its_reservation(streaming):
+    # The provider accepted the request and the connection broke: it may bill for it. Up to
+    # 1.1.12 the reservation came back (core/provider_failure.py).
     g = streaming("breaks", first=None)
     assert "stream_interrupted" in _ask(g).text
     row = _settled(g)
-    assert (row.status, row.cost, row.completion_tokens) == ("error", 0, 0)
+    assert (row.status, row.threat, row.threat_type, row.completion_tokens) == ("error", "safe", "no_answer", 0)
+    assert row.cost == row.reserved_amount
 
 
 @pytest.mark.parametrize("slow", ["provider_close", "kill_switch_read"])

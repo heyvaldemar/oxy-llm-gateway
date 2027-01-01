@@ -15,7 +15,7 @@ docker-compose exec ollama ollama pull llama3
 ```
 
 ## Configure privacy and agent
-- Set org privacy mode to zero_prompt_logging: `POST /v1/privacy { "privacy_mode": "zero_prompt_logging" }`.
+- Set org privacy mode to zero_prompt_logging: `POST /v1/privacy { "privacy_mode": "zero_prompt_logging" }`, with a signed-in owner's access token (an API key gets 403), or in the dashboard.
 - Create an agent that uses a local provider (configured in `packages/engine/providers/local_provider.py`).
 - Call `/v1/chat/completions` with `model` mapped to your local model (e.g., `llama3`).
 

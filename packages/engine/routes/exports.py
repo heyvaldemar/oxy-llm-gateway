@@ -6,11 +6,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from core import resources
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key
+from dependencies import CacheData, build_person_dependency, get_user_and_key_from_api_key
 
 router = APIRouter(prefix="/v1", tags=["exports"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
-api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+# The request log covers the whole organization: for a signed-in person, not for the key an agent
+# holds.
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 MAX_ROWS = 50_000
 DEFAULT_RANGE_DAYS = 30
@@ -33,7 +34,7 @@ async def export_requests_csv(
     provider: Optional[str] = None,
     status: Optional[str] = None,
     limit: int = Query(10_000, ge=1, le=MAX_ROWS),
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     """
     CSV export of request logs for audits/compliance.

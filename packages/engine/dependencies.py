@@ -13,6 +13,7 @@ import inspect
 import json
 import jwt
 import hashlib
+import os
 from decimal import Decimal
 from datetime import datetime, timezone
 from typing import Awaitable, Callable, TypedDict
@@ -258,13 +259,14 @@ async def get_session_key_context(creds: HTTPAuthorizationCredentials) -> CacheD
 
 
 async def require_org_admin(key_data: CacheData) -> None:
-    """Organization-wide settings change only by an owner or admin.
+    """Organization-wide settings change only by an owner or admin, who also are the
+    only ones to issue an API key and to read the administrator's log.
 
-    The person is the session's user, or the creator of the Oxy API key used
-    (key_data["user_id"] is the key's created_by). Members with the developer
-    role read these settings and create keys, but do not change privacy,
-    guardrails, providers, the organization, notifications or invitations.
-    Fails closed: if the role cannot be read, the change is refused.
+    The person is the session's user, or, where the operator lets keys manage the
+    gateway, the creator of the Oxy API key used (key_data["user_id"] is the key's
+    created_by). Members with the developer role read these settings, but do not
+    change privacy, guardrails, providers, the organization, notifications or
+    invitations. Fails closed: if the role cannot be read, the change is refused.
     """
     try:
         res = await resources.http_client.get(
@@ -281,7 +283,50 @@ async def require_org_admin(key_data: CacheData) -> None:
         log_error_safe(log, "org_role_lookup_failed", e)
         raise HTTPException(status_code=503, detail="Could not check the caller's role")
     if not rows or rows[0].get("role") not in ("owner", "admin"):
-        raise HTTPException(status_code=403, detail="Only an owner or admin of the organization can change this")
+        raise HTTPException(status_code=403, detail="Only an owner or admin of the organization can do this")
+
+
+# The operator's switch that lets API keys manage the gateway again, for scripts that
+# did. It weakens the gateway: whoever holds a key, an agent too, manages it with the
+# rights of the person who made the key.
+API_KEY_MANAGEMENT_SWITCH = "OXY_ALLOW_API_KEY_MANAGEMENT"
+NOT_FOR_A_KEY = (
+    "An API key is for models, tools and the agent's sessions. This needs a signed-in person: "
+    "use the dashboard, or send the access token of a signed-in session."
+)
+
+
+def api_keys_may_manage() -> bool:
+    return os.getenv(API_KEY_MANAGEMENT_SWITCH, "").strip().lower() in ("1", "true", "yes")
+
+
+def build_person_dependency(
+    resolver_getter: Callable[[], Callable[..., Awaitable[CacheData] | CacheData]],
+    switch_opens: bool = True,
+):
+    """
+    A route that manages the gateway, or gives out what an agent must not read:
+    a signed-in person. An API key is told apart from a wrong one (401) and
+    refused with 403, unless the operator's switch gives keys these routes back.
+
+    switch_opens=False: the switch does not open this one (the administrator's log).
+    """
+    optional_scheme = HTTPBearer(auto_error=False)
+    by_key = build_api_key_dependency(resolver_getter)
+
+    async def _dependency(
+        creds: HTTPAuthorizationCredentials | None = Depends(optional_scheme),
+    ) -> CacheData:
+        if creds is None:
+            raise HTTPException(status_code=401, detail="Sign in to use this route")
+        if _looks_like_session_jwt(creds.credentials):
+            return await get_session_key_context(creds)
+        key_data = await by_key(creds)  # a wrong key is refused here, with 401
+        if not (switch_opens and api_keys_may_manage()):
+            raise HTTPException(status_code=403, detail=NOT_FOR_A_KEY)
+        return key_data
+
+    return _dependency
 
 
 def build_api_key_dependency(

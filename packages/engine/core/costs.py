@@ -17,7 +17,8 @@ from core import log, resources
 from providers import PricingEngine
 from security_utils import log_error_safe
 from core.privacy_logging import sanitize_event_for_logging, DEFAULT_MODE
-from core.recorded_text import clean_name, clean_text
+from core.recorded_text import clean_text
+from core.redaction import model_for_row
 
 
 def calculate_cost(model: str, prompt_tokens: int, completion_tokens: int,
@@ -77,7 +78,7 @@ async def record_request(
         "api_key_id": api_key_id,
         "agent_id": agent_id,
         "session_id": session_id,
-        "model": clean_name(model) or "unknown",
+        "model": model_for_row(model),
         "provider": provider,
         "status": status,
         # A threat is something DLP or the stream scanner found ("blocked",

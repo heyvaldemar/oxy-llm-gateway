@@ -42,6 +42,24 @@ def event_loop():
 
 
 # ============================================================================
+# WHO MANAGES THE GATEWAY
+# ============================================================================
+
+@pytest.fixture(autouse=True)
+def operator_keys_shared(monkeypatch):
+    """Tests that send with a provider key from the environment run as an operator who shares it.
+    Who gets it otherwise is tests/test_shared_provider_keys.py."""
+    monkeypatch.setenv("OXY_SHARED_PROVIDER_KEYS", "all")
+
+
+@pytest.fixture
+def keys_may_manage(monkeypatch):
+    """For the tests of what a management handler does, which sign in with a stubbed API key.
+    Who may reach those handlers is tests/test_api_key_scope.py."""
+    monkeypatch.setenv("OXY_ALLOW_API_KEY_MANAGEMENT", "true")
+
+
+# ============================================================================
 # REDIS MOCK FIXTURES
 # ============================================================================
 

@@ -145,6 +145,7 @@ def test_a_scan_that_never_comes_back_still_leaves_dlp_a_verdict(monkeypatch):
     monkeypatch.setattr(run_proofs, "Tenant", Tenant)
     monkeypatch.setattr(run_proofs, "http", lambda *args, **kwargs: (0 if stuck else 200, [], {}))
     monkeypatch.setattr(run_proofs, "psql", lambda sql: [])
+    monkeypatch.setattr(run_proofs, "own_provider_key", lambda *args: "")
     monkeypatch.setattr(run_proofs.time, "sleep", lambda seconds: None)
     result = run_proofs.run(["dlp"])["dlp"]
     assert stuck and result.get("finished", True), result

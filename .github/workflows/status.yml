@@ -60,3 +60,54 @@ jobs:
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
             git push -q -f "https://github.com/$REPO.git" status
+
+  # Builds the page for oxy.dev from site/ and the numbers just written, and
+  # puts it on the branch `site`, one commit, for Cloudflare Pages to serve.
+  # A job of its own: a page that does not build turns this job red, leaves the
+  # last good page where it is, and never holds up the branch `status`.
+  site:
+    name: Build the page for oxy.dev
+    needs: status
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Push the branch `site`.
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the page
+        run: |
+          # With git: the raw addresses can be some minutes behind.
+          git fetch -q --depth 1 origin status
+          git show FETCH_HEAD:status.json > "$RUNNER_TEMP/status.json"
+          set -- --status "$RUNNER_TEMP/status.json"
+          # The branch may have no models.json, and the page then has no part for it.
+          if git cat-file -e FETCH_HEAD:models.json 2>/dev/null; then
+            git show FETCH_HEAD:models.json > "$RUNNER_TEMP/models.json"
+            set -- "$@" --models "$RUNNER_TEMP/models.json"
+          fi
+          python3 site/build.py "$@" --out "$RUNNER_TEMP/site"
+
+      - name: Replace the branch `site`
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/site"
+          git init -q -b site
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "site: $(date -u +%FT%TZ)"
+          # The first run finds no branch `site`, and pushes.
+          if git fetch -q --depth 1 "https://github.com/$REPO.git" site 2>/dev/null && git diff --quiet HEAD FETCH_HEAD; then
+            echo "The page has not changed."
+            exit 0
+          fi
+          # Through the environment, as above.
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git push -q -f "https://github.com/$REPO.git" site

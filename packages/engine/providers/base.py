@@ -9,6 +9,8 @@ Architecture Pattern: Strategy Pattern + Adapter Pattern
 - Adapter: Convert OpenAI-format requests to provider-specific format
 """
 
+import math
+import os
 from abc import ABC, abstractmethod
 from typing import AsyncGenerator, Dict, Any, Optional, List
 from decimal import Decimal
@@ -18,6 +20,22 @@ import structlog
 from security_utils import provider_error_log_fields, provider_text_for_log
 
 log = structlog.get_logger()
+
+
+ANSWER_TIMEOUT_SECONDS = 60.0
+
+
+def answer_timeout() -> float:
+    """How long to wait for a whole (non-streaming) answer: PROVIDER_TIMEOUT_SECONDS, or 60.
+
+    A request the gateway gave up on may still be billed by the provider, so its reserved budget
+    stays spent (core/provider_failure.py). Local models have LOCAL_MODEL_TIMEOUT.
+    """
+    try:
+        seconds = float(os.getenv("PROVIDER_TIMEOUT_SECONDS", ""))
+    except ValueError:
+        return ANSWER_TIMEOUT_SECONDS
+    return seconds if math.isfinite(seconds) and seconds > 0 else ANSWER_TIMEOUT_SECONDS
 
 
 class ProviderHTTPError(Exception):

@@ -2,12 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from core import resources, SUPABASE_URL, log
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin
-from core.audit import log_admin_event
+from dependencies import (
+    CacheData, build_api_key_dependency, build_person_dependency, get_user_and_key_from_api_key,
+    get_supabase_headers, require_org_admin,
+)
+from core.audit import actor_type, log_admin_event
 
 router = APIRouter(prefix="/v1/privacy", tags=["privacy"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
+# Read with the dashboard's session or an Oxy API key; changed by a signed-in person.
 api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 ALLOWED_MODES = {"zero_prompt_logging", "metadata_only", "debug_full"}
 MIN_RETENTION = 7
@@ -50,7 +54,7 @@ async def get_privacy_settings(key_data: CacheData = Depends(api_key_dependency)
 @router.post("", response_model=PrivacyResponse)
 async def update_privacy_settings(
     body: PrivacyUpdateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
@@ -90,7 +94,7 @@ async def update_privacy_settings(
                 organization_id=org_id,
                 event_type="privacy.updated",
                 actor_id=key_data.get("user_id"),
-                actor_type="api_key",
+                actor_type=actor_type(key_data),
                 metadata={
                     "privacy_mode": {"old": current.get("privacy_mode"), "new": row.get("privacy_mode")},
                     "request_log_retention_days": {

@@ -1,10 +1,11 @@
 """Organization settings change only by an owner or admin.
 
 The dashboard reaches the /v1 settings routes with any active member's session,
-and an Oxy API key acts as the member who created it. A developer reads these
-settings but must not change privacy, guardrails, providers, the organization,
-notifications, webhooks or invitations. require_org_admin runs first in every
-handler that changes them, so a refused caller touches nothing.
+and, where the operator lets API keys manage the gateway, a key acts as the
+member who created it. A developer reads these settings but must not change
+privacy, guardrails, providers, the organization, notifications, webhooks or
+invitations. require_org_admin runs first in every handler that changes them,
+so a refused caller touches nothing.
 """
 import importlib
 
@@ -12,6 +13,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+import dependencies
 from core import resources
 from dependencies import require_org_admin
 from tests._roles import RoleAwareClient
@@ -54,13 +56,21 @@ class Untouchable:
 
 @pytest.mark.parametrize("module, method, path, body", WRITES, ids=[w[1] + " " + w[2] for w in WRITES])
 @pytest.mark.parametrize("role", ["developer", "viewer", None], ids=["developer", "viewer", "no-membership"])
-def test_settings_change_refused_below_admin(monkeypatch, module, method, path, body, role):
+@pytest.mark.parametrize("caller_is", ["a session", "a key the operator lets manage"])
+def test_settings_change_refused_below_admin(monkeypatch, module, method, path, body, role, caller_is):
     mod = importlib.import_module(module)
 
     async def caller():
         return dict(KEY)
 
+    async def signed_in(creds):
+        return dict(KEY, key_id=None, api_key="")
+
     monkeypatch.setattr(mod, "get_user_and_key_from_api_key", lambda: caller())
+    monkeypatch.setattr(dependencies, "get_session_key_context", signed_in)
+    token = "eyJ0.eyJ1.c2ln" if caller_is == "a session" else "oxy_live_test"
+    if caller_is != "a session":
+        monkeypatch.setenv("OXY_ALLOW_API_KEY_MANAGEMENT", "true")
     db = Untouchable()
     client_db = RoleAwareClient(db, role)
     monkeypatch.setattr(resources, "http_client", client_db)
@@ -68,9 +78,10 @@ def test_settings_change_refused_below_admin(monkeypatch, module, method, path, 
 
     app = FastAPI()
     app.include_router(mod.router)
-    r = TestClient(app).request(method, path, json=body, headers={"Authorization": "Bearer oxy_live_test"})
+    r = TestClient(app).request(method, path, json=body, headers={"Authorization": "Bearer " + token})
 
     assert r.status_code == 403, r.text
+    assert "owner or admin" in r.json()["detail"]
     assert db.touched == []
     assert client_db.lookups == [{"select": "role", "user_id": "eq.user-1", "organization_id": "eq.org-1",
                                   "status": "eq.active", "limit": "1"}]

@@ -16,6 +16,26 @@ The patterns in `DLP_PATTERNS` (`packages/engine/core.py`), and nothing else:
 
 Email addresses are not checked, and neither is a short placeholder such as `sk-test-123`: a key-like string must have the full length of the real format to match.
 
+## What is read in a request
+
+Everything a provider would receive, before it receives it: every string, key and number of the request body. That includes the model's name, the arguments of the tool calls a client sends back as history, `metadata`, `user`, `prediction`, `response_format`, tool definitions of any shape and fields the gateway does not know.
+
+A secret can also be in what is sent and in no single string of it, so these are read too: a string with backslashes, as its escapes read; a tool call's arguments, as their JSON reads; the text of a message's parts joined with nothing between them, as the Gemini adapter joins it.
+
+One thing is not read: the bytes of a picture, a sound or a file, written in base64 in the field whose shape says so. Those fields are:
+
+- `image_url.url` as a `data:image/...;base64,` address (the part after the comma)
+- `input_audio.data`
+- `file.file_data`, bare or as a `data:` address of any type
+- `source.data` of an `image` or `document` part whose `source.type` is `base64`
+- `images` of a message (Ollama's own format)
+
+A value there is read all the same when it is not base64, is shorter than 64 characters, or does not begin as a file does. Files known by their first bytes: PNG, JPEG, GIF, WebP, BMP, TIFF, HEIC, AVIF, MP3, AAC, WAV, Ogg, FLAC, MP4, M4A, WebM, PDF, ZIP (docx, xlsx) and the older Office files; anything else is read as text.
+
+Nothing is searched inside base64: a secret inside a file or a picture is not found, and neither is one that a caller has encoded on purpose. The checks catch a secret sent by mistake, not a caller who works to get it past them.
+
+A card number outside a message's text and a tool's definition counts only where it stands apart, not inside a longer run of digits or a UUID: about half of all 18-digit ids (a chat platform's user or channel id) hold 16 digits that the card pattern takes. In a message's text and in a tool's definition such an id is refused, as before.
+
 ## Where checks run
 - Pre-provider in `/v1/chat/completions` request path.
 - In a non-streaming answer, the arguments of the model's tool calls, in every choice, are scanned; a secret found there is redacted in the answer.

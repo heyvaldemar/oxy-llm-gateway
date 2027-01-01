@@ -4,11 +4,14 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core import resources, SUPABASE_URL
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers
+from dependencies import (
+    CacheData, build_person_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin,
+)
 
 router = APIRouter(prefix="/v1/audit", tags=["audit"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
-api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+# The administrator's log: for a signed-in owner or admin. The operator's switch does not open it
+# to a key.
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key, switch_opens=False)
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200
@@ -29,8 +32,9 @@ async def list_audit_logs(
     event_type: Optional[str] = Query(None),
     since: Optional[str] = Query(None),
     until: Optional[str] = Query(None),
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
+    await require_org_admin(key_data)
     org_id = key_data["organization_id"]
     since_dt = _parse_ts(since) or (datetime.now(timezone.utc) - timedelta(days=30))
     until_dt = _parse_ts(until) or datetime.now(timezone.utc)

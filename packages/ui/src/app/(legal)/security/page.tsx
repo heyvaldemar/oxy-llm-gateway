@@ -17,7 +17,7 @@ const REPO_URL = 'https://github.com/heyvaldemar/oxy-llm-gateway'
 const summary = [
   {
     title: 'Cryptography',
-    body: 'Oxy API keys are stored as SHA-256 hashes: a key carries at least 128 random bits, so a slow password hash would add nothing. Cached responses, and the key inside each cached key record, are encrypted in Redis with Fernet (AES-128-CBC with HMAC-SHA256, key derived from SUPABASE_SERVICE_KEY). Provider keys on the bundled stack go into the vault shim: pgcrypto OpenPGP symmetric encryption (AES-256, a fresh salt and IV per secret, a changed ciphertext fails to decrypt) keyed by SUPABASE_VAULT_KEY; a hosted Supabase project uses Supabase Vault. JWTs are HS256-signed with a deployment-wide secret.',
+    body: 'Oxy API keys are stored as SHA-256 hashes: a key carries at least 128 random bits, so a slow password hash would add nothing. The key inside each cached key record is encrypted in Redis with Fernet (AES-128-CBC with HMAC-SHA256, key derived from SUPABASE_SERVICE_KEY). Cached responses are compressed, not encrypted; the zero_prompt_logging mode writes none. Provider keys on the bundled stack go into the vault shim: pgcrypto OpenPGP symmetric encryption (AES-256, a fresh salt and IV per secret, a changed ciphertext fails to decrypt) keyed by SUPABASE_VAULT_KEY; a hosted Supabase project uses Supabase Vault. JWTs are HS256-signed with a deployment-wide secret.',
   },
   {
     title: 'Row-level security',

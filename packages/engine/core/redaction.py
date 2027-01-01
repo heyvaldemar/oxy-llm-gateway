@@ -14,8 +14,22 @@ import re
 from typing import Any
 
 from core import DLP_PATTERNS
+from core.recorded_text import KEPT_NAME_LIMIT, UNFIT_NAME, clean_name, name_forms
 
 WITHHELD = {"redacted": True}
+
+API_KEY_SETTING = r"api_key\s*=\s*[A-Za-z0-9_\-]{8,}"
+
+# A card number that is not part of a longer run of digits, for the text where ids of long digits
+# are ordinary: about half of all 18-digit ones hold digits the plain pattern takes, and one UUID
+# in a thousand does.
+CARD_ALONE = r"(?<![0-9])(?:%s)(?![0-9])" % DLP_PATTERNS["credit_card"]
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def card_text(text: str) -> str:
+    """The text in which to look for a card number that stands apart: a UUID is no card number."""
+    return _UUID.sub(" ", text)
 
 _KEY_LINES = re.compile(r"-----(BEGIN|END) [A-Z0-9 ]{0,40}PRIVATE KEY", re.IGNORECASE)
 _ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|(.))", re.DOTALL)
@@ -106,15 +120,19 @@ def redact_json_text(text: str) -> str:
 
 
 def _strings(value: Any):
-    if isinstance(value, dict):
-        for key, item in value.items():
-            yield str(key)
-            yield from _strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _strings(item)
-    elif value is not None and not isinstance(value, bool):
-        yield value if isinstance(value, str) else json.dumps(value)
+    """Each key and value of parsed JSON as text, in the order written. No recursion: one that
+    hands each string up through every level takes time by depth times size."""
+    waiting = [value]
+    while waiting:
+        node = waiting.pop()
+        if isinstance(node, dict):
+            for key, item in reversed(node.items()):
+                waiting.append(item)
+                waiting.append(str(key))
+        elif isinstance(node, list):
+            waiting.extend(reversed(node))
+        elif node is not None and not isinstance(node, bool):
+            yield node if isinstance(node, str) else json.dumps(node)
 
 
 def as_searched(arguments: Any) -> str:
@@ -129,6 +147,26 @@ def as_searched(arguments: Any) -> str:
     except (ValueError, RecursionError):
         pass  # not JSON: the text as written and with its escapes read is what there is
     return "\n".join(searched)
+
+
+def model_for_row(name: object) -> str:
+    """A model's name as a row may hold it. One that holds a secret or an `api_key=` value, as
+    written or with its control characters out, is not kept: a label stands for it. For the row
+    alone: a request is sent on with the name the caller gave it, or not at all."""
+    cleaned = clean_name(name)
+    if not cleaned:
+        return "unknown"
+    # Searched before it is cut to a row's length, so no part of a secret is left behind.
+    for form in name_forms(name[:KEPT_NAME_LIMIT]):
+        for kind, pattern in DLP_PATTERNS.items():
+            searched = form
+            if kind == "credit_card":
+                pattern, searched = CARD_ALONE, card_text(form)
+            if re.search(pattern, searched, re.IGNORECASE):
+                return "[REDACTED_%s]" % kind.upper()
+        if re.search(API_KEY_SETTING, form, re.IGNORECASE):
+            return UNFIT_NAME
+    return cleaned
 
 
 def redact_arguments(arguments: Any) -> Any:

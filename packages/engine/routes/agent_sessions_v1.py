@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core import resources, SUPABASE_URL, log
 from core.audit import log_admin_event
-from core.control import mark_session_terminated
+from core.control import LIVE_SESSION_STATUSES, mark_session_terminated, session_over_message
 from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers
 
 router = APIRouter(prefix="/v1/agent-sessions", tags=["agent-sessions"])
@@ -132,11 +132,16 @@ async def kill_agent_session(
         owned = await resources.http_client.get(
             f"{SUPABASE_URL}/rest/v1/agent_sessions",
             headers=get_supabase_headers(),
-            params={"select": "id", "id": f"eq.{session_id}", "organization_id": f"eq.{org_id}", "limit": "1"},
+            params={"select": "id,status", "id": f"eq.{session_id}", "organization_id": f"eq.{org_id}", "limit": "1"},
         )
         owned.raise_for_status()
         if not owned.json():
             raise HTTPException(status_code=404, detail="Session not found or already stopped")
+        status = owned.json()[0].get("status", "running")
+        if status not in LIVE_SESSION_STATUSES:
+            # The gateway refuses it already; the flag also overrides a copy cached while it ran.
+            await mark_session_terminated(session_id)
+            raise HTTPException(status_code=409, detail=session_over_message(status))
         res = await resources.http_client.post(
             f"{SUPABASE_URL}/rest/v1/rpc/fn_kill_agent_session",
             headers=get_supabase_headers(),

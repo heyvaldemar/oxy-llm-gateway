@@ -231,6 +231,32 @@ async def is_session_terminated(session_id: Optional[str]) -> bool:
     return False
 
 
+# The statuses of a session the gateway serves, as fn_kill_agent_session and fn_claim_tool_approval
+# read them. Every other one is over.
+LIVE_SESSION_STATUSES = ("pending", "running")
+
+
+def session_over_message(status: str) -> str:
+    """What an operator who stops a session that is already over is told."""
+    ended = "has already been stopped" if status == "killed" else "has already finished (%s)" % status
+    return "This session %s; the gateway takes no more requests for it." % ended
+
+
+def session_context_key(session_id: str) -> str:
+    """The Redis copy of a session's row, which the request path reads before the database."""
+    return f"oxy:session:{session_id}:ctx"
+
+
+async def forget_session_context(session_id: str) -> None:
+    """Drop that copy after the row changed. A failure leaves it to expire by itself."""
+    if not resources.redis:
+        return
+    try:
+        await resources.redis.delete(session_context_key(canonical_uuid(session_id) or session_id))
+    except Exception as e:
+        log_error_safe(log, "session_context_forget_failed", e, session_id=session_id)
+
+
 async def mark_session_terminated(session_id: str, ttl_seconds: int = SESSION_TERMINATED_TTL_SECONDS) -> None:
     """Set termination flag for a session (both new and legacy keys)."""
     if not resources.redis:

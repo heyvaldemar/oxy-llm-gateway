@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 import anthropic
 
 from core import log, resources
+from core.shared_keys import may_use_shared_keys
 from dependencies import get_current_user_id, get_supabase_headers
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -145,6 +146,11 @@ async def generate_recommendations_with_claude(usage: UsageAnalysis) -> List[Cos
     """
     if not ANTHROPIC_API_KEY:
         log.warn("anthropic_api_key_missing", message="Cannot generate AI recommendations")
+        return []
+    # This call is paid with the operator's key, outside every project's budget.
+    if not may_use_shared_keys(usage.organization_id):
+        log.info("recommendations_skipped", reason="operator_key_not_shared",
+                 organization_id=usage.organization_id)
         return []
     
     client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)

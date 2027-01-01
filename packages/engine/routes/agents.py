@@ -28,7 +28,9 @@ import structlog
 
 from core import SUPABASE_KEY
 from core import log, resources, SUPABASE_URL
-from core.control import cache_agent_status, cache_org_status, mark_session_terminated
+from core.audit import log_admin_event
+from core.control import (LIVE_SESSION_STATUSES, cache_agent_status, cache_org_status, forget_session_context,
+                          mark_session_terminated, session_over_message)
 from dependencies import get_supabase_headers
 
 # ============================================================================
@@ -478,9 +480,12 @@ async def resume_agent(
     agent_id: str,
     auth: Dict = Depends(get_user_and_org_from_jwt)
 ):
-    """Resume a suspended agent."""
+    """Resume a suspended agent. Owners and admins only: any member stops an agent, fewer let it run."""
     organization_id = auth["organization_id"]
-    
+
+    if auth["role"] not in ["owner", "admin"]:
+        raise HTTPException(status_code=403, detail="Only admins can resume agents")
+
     result = await resources.supabase.table("agents").update({
         "status": "active",
         "suspend_reason": None,
@@ -652,7 +657,9 @@ async def complete_session(
     
     if not result.data:
         raise HTTPException(status_code=404, detail="Session not found or already ended")
-    
+
+    # The gateway's copy still says it is running.
+    await forget_session_context(session_id)
     log.info("agent_session_completed", session_id=session_id)
     
     return {"success": True, "session": result.data[0]}
@@ -661,6 +668,17 @@ async def complete_session(
 # ============================================================================
 # KILL SWITCH
 # ============================================================================
+
+async def _log_kill(organization_id: str, user_id: str, agent_id: str, session_id: str, reason: str) -> None:
+    """The administrator's log row for a session stopped from the dashboard: who and why."""
+    await log_admin_event(
+        organization_id=organization_id,
+        event_type="agent_session.killed",
+        actor_id=user_id,
+        actor_type="user",
+        metadata={"session_id": session_id, "agent_id": agent_id, "reason": reason},
+    )
+
 
 @router.delete("/{agent_id}/sessions/{session_id}")
 async def kill_session(
@@ -707,10 +725,13 @@ async def kill_session(
     ).in_("status", ["pending", "running"]).execute()
     
     if not result.data:
-        raise HTTPException(
-            status_code=404, 
-            detail="Session not found or already ended"
-        )
+        over = await resources.supabase.table("agent_sessions").select("status").eq(
+            "id", session_id).eq("agent_id", agent_id).eq("organization_id", organization_id).execute()
+        if not over.data or over.data[0].get("status") in LIVE_SESSION_STATUSES:
+            raise HTTPException(status_code=404, detail="Session not found")
+        # The gateway refuses it already; the flag also overrides a copy cached while it ran.
+        await mark_session_terminated(session_id)
+        raise HTTPException(status_code=409, detail=session_over_message(over.data[0].get("status")))
     
     # Then the Redis flag, which the gateway reads first on every request.
     flag_start = time.perf_counter()
@@ -720,7 +741,9 @@ async def kill_session(
         log.error("kill_signal_redis_failed", session_id=session_id, error=str(e)[:100])
     redis_latency_ms = (time.perf_counter() - flag_start) * 1000
     total_latency_ms = (time.perf_counter() - start_time) * 1000
-    
+
+    await _log_kill(organization_id, user_id, agent_id, session_id, kill.reason)
+
     log.warning("agent_session_killed",
                agent_id=agent_id,
                session_id=session_id,
@@ -792,9 +815,12 @@ async def kill_all_sessions(
         "kill_reason": kill.reason,
         "ended_at": datetime.now(timezone.utc).isoformat()
     }).in_("id", session_ids).execute()
-    
+
     total_latency_ms = (time.perf_counter() - start_time) * 1000
-    
+
+    for session_id in session_ids:
+        await _log_kill(organization_id, user_id, agent_id, session_id, kill.reason)
+
     log.warning("agent_all_sessions_killed",
                agent_id=agent_id,
                killed_count=len(session_ids),

@@ -23,6 +23,9 @@ import structlog
 
 log = structlog.get_logger()
 
+# The registry's names of the adapters that talk to the operator's own model servers.
+LOCAL_ADAPTERS = frozenset({"ollama", "vllm", "docker", "local"})
+
 
 def _row(prompt, completion) -> Dict[str, Decimal]:
     return {
@@ -448,8 +451,10 @@ class PricingEngine:
         # A model served by the operator's own hardware bills nothing per token
         # unless the operator says what a million tokens cost them (for example
         # the GPU's amortized cost), so a budget can still cap a local model.
-        from .local_provider import is_local_model
-        if is_local_model(model):
+        # Local means the request goes to a local adapter, by the same rule that routes it. A
+        # second list of names said "DeepSeek-V3" was local while the route sent it to the paid API.
+        from .base import provider_registry
+        if provider_registry.get_provider_name_for_model(model) in LOCAL_ADAPTERS:
             return cls.local_pricing()
 
         _warn_unpriced(

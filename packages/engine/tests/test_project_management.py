@@ -215,7 +215,7 @@ def test_revoking_a_key_deactivates_it_and_keeps_its_audit_rows(stack, monkeypat
     r = client.delete("/management/key/key-1?projectId=proj-1", headers=CSRF)
     assert r.status_code == 200, r.text
     writes = db.writes()
-    assert [(w[0], w[1]) for w in writes] == [("PATCH", "api_keys")]
+    assert [(w[0], w[1]) for w in writes] == [("PATCH", "api_keys"), ("POST", "admin_audit_logs")]
     assert writes[0][2] == {"id": "eq.key-1", "project_id": "eq.proj-1"}
     assert writes[0][3]["is_active"] is False and writes[0][3]["deactivated_reason"] == "revoked"
     assert not any(c[0] == "DELETE" for c in db.calls)

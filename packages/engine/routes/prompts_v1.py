@@ -5,11 +5,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core import resources, SUPABASE_URL, log
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers
+from dependencies import (
+    CacheData, build_api_key_dependency, build_person_dependency, get_user_and_key_from_api_key,
+    get_supabase_headers,
+)
 
 router = APIRouter(prefix="/v1/prompts", tags=["prompts"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
+# Read with the dashboard's session or an Oxy API key; written by a signed-in person: a shared
+# prompt is what an agent is told to do.
 api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 MAX_LIMIT = 100
 DEFAULT_LIMIT = 20
@@ -147,7 +152,7 @@ async def list_prompts(
 @router.post("/", status_code=201)
 async def create_prompt(
     body: PromptCreateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     org_id = key_data["organization_id"]
     user_id = key_data["user_id"]
@@ -215,7 +220,7 @@ async def get_prompt(prompt_id: str, key_data: CacheData = Depends(api_key_depen
 async def update_prompt(
     prompt_id: str,
     body: PromptUpdateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     org_id = key_data["organization_id"]
     user_id = key_data["user_id"]
@@ -263,7 +268,7 @@ async def update_prompt(
 
 
 @router.delete("/{prompt_id}", status_code=204)
-async def delete_prompt(prompt_id: str, key_data: CacheData = Depends(api_key_dependency)):
+async def delete_prompt(prompt_id: str, key_data: CacheData = Depends(person_dependency)):
     org_id = key_data["organization_id"]
     member_ids = await _org_member_ids(org_id)
     try:

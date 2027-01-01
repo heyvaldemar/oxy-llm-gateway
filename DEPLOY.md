@@ -134,7 +134,19 @@ NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
 NEXT_PUBLIC_API_URL=https://yourcompany.com
 NEXT_PUBLIC_SITE_URL=https://yourcompany.com
+
+# Who may use the provider keys of packages/engine/.env (see below); empty: nobody
+OXY_SHARED_PROVIDER_KEYS=
 ```
+
+**Your own provider keys.** A key such as `OPENAI_API_KEY` in `packages/engine/.env` is yours, and
+you pay for what is sent with it. `OXY_SHARED_PROVIDER_KEYS` says which organizations may send
+with it: their ids, comma-separated, or `all`. Empty, it serves nobody, and each organization adds
+its own key on the provider page. Sign-up is open by default and a new project has no budget, so
+with `all` anyone who reaches the sign-up page can spend your money without limit: use it only
+where sign-up is closed ([SECURITY.md](SECURITY.md#local-defaults-are-for-local-use-only)) or every
+account is one of yours.
+An organization's id is on its row in the `organizations` table.
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
@@ -163,7 +175,7 @@ Without Stripe, skip this section: the Stripe endpoints answer 503, everything e
 
 ## 7. Monitoring
 
-The compose file ships with Prometheus (`prometheus.yml`) and Grafana (`grafana/`). Once running, `/metrics` is exposed (basic-auth-protected — set `METRICS_USER` / `METRICS_PASSWORD`).
+The compose file ships with Prometheus (`prometheus.yml`) and Grafana (`grafana/`). The engine's `/metrics` answers 403 until `METRICS_PASSWORD` is set, and then asks for basic auth with it (user `METRICS_USER`, default `admin`).
 
 For external monitoring point at `https://yourcompany.com/health` — it returns `200` with Redis and Postgres reachability status, suitable as an uptime probe.
 

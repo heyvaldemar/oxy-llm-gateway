@@ -5,6 +5,10 @@ x-engine-env: &engine-env
   PYTHONPATH: /app
   # Browser origins allowed to call the engine (the UI). Comma-separated.
   ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:3000}"
+  # Organizations that may use the provider keys in packages/engine/.env: ids or `all`. This
+  # file publishes on 127.0.0.1 only, so `all`; say otherwise here or in the shell, not in that
+  # .env file, which this line overrides.
+  OXY_SHARED_PROVIDER_KEYS: "${OXY_SHARED_PROVIDER_KEYS-all}"
 
 services:
   redis:

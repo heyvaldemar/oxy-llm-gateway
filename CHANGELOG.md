@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.1.13] - 2027-01-01
+
+Security fixes. Upgrade recommended; 1.1.12 and earlier are affected. An Oxy API key, the thing an agent holds, managed the gateway: it could make itself a spare before being revoked, lift the organization's pause, read the request log, and change the privacy mode, the log retention, which providers are on and the webhooks. Secrets passed the scan in parts of a request it did not read, a request that outlasted the gateway's wait cost the budget nothing, and the operator's own provider key served whoever signed up.
+
+After upgrading, look through each organization's API keys and revoke every one you do not recognize. Then check what a key could have changed: the pause, the privacy mode and log retention, which providers are on, notification settings and webhooks, the organization's settings, team invites and prompts.
+
+Read before upgrading, several things that worked before are now refused:
+- An API key is for requests to models, tools and agent sessions. It gets 403 on managing keys, on changing the pause, privacy mode, which providers are on, the organization or prompts, on notifications and webhooks, the team, the request log, its export and the administrator's log. Sign in and send the session's access token instead. `OXY_ALLOW_API_KEY_MANAGEMENT=true` gives keys these routes back, all but the administrator's log. It weakens the gateway: whoever holds a key, an agent too, then manages it with the rights of the person who made the key.
+- Only an owner or admin creates an API key (`POST /v1/api-keys`, `POST /management/key`), and only an owner or admin resumes a suspended agent. Any member still revokes a key and suspends an agent.
+- A provider key in the engine's environment serves only the organizations named in `OXY_SHARED_PROVIDER_KEYS`: their ids, comma separated, or `all`. Unset, it serves nobody, and an organization with no key of its own gets 400. `docker-compose.yml`, which listens on 127.0.0.1 only, sets `all`. `docker-compose.prod.yml` does not start without a value in `.env`, which may be empty (`DEPLOY.md`). The same holds for the keys of your own model servers (`VLLM_API_KEY` and the like).
+- A request that reached a provider and got no answer stays charged at its reservation: a dropped connection, a timeout, or a 408, 504 or 524. Up to 1.1.12 the reservation was returned. The request's row says `no_answer`, and its cost is that estimate. `PROVIDER_TIMEOUT_SECONDS` (default 60) sets how long the gateway waits for a whole answer ([what a budget counts](docs/security/budgets.md)).
+- A request that names a completed, failed, cancelled or timed-out agent session is refused with `410 session_finished`, and stopping such a session answers 409.
+- `messages`, `tools` and `functions` must be lists of objects: anything else is refused with 400 `INVALID_REQUEST_SHAPE`.
+- `/metrics` no longer opens with the password `changeme`. It answers 403 until `METRICS_PASSWORD` is set.
+
+### Security
+- The routes that manage the gateway need a signed-in person with the role for it. Up to 1.1.12 an API key was enough, with the rights of whoever made it.
+- A developer's account could issue keys through `POST /management/key`, and so replace one that had been revoked.
+- The secret scan reads everything a provider receives: every string, key and number of the request body, tool definitions of any shape, `metadata`, `user`, fields the gateway does not know, the arguments of tool calls sent back as history, and the model's name. Up to 1.1.12 much of the body went unread. The bytes of a picture, sound or file in the field that holds them are still not searched ([DLP checks](docs/security/dlp-checks.md)).
+- A request the provider had and did not answer no longer gives its reservation back. Up to 1.1.12 requests that outlasted the gateway's 60 s wait could go on past a project's budget without limit.
+- An organization that signs up cannot spend the operator's provider key unless the operator names it.
+- A finished agent session takes no more requests.
+- A model the gateway sends to a hosted provider is priced from the table or `MODEL_PRICES`, also when its name begins like an open-weight one (`llama`, `mistral`, `qwen`, `deepseek`, `gemma`, `phi`), for example behind `OPENAI_API_BASE`. Up to 1.1.12 such a model got the local model's price, zero unless the operator set one, and no budget stopped it.
+
+### Fixed
+- A request whose `messages` or `tools` had the wrong shape could answer 500 and leave no `request_logs` row.
+- `docker-compose.prod.yml` starts on a server with two CPUs, the size DEPLOY.md recommends. The engine asked for up to four, and Docker refuses a limit above what the server has.
+- SECURITY.md and the dashboard's security page said cached responses are encrypted. They are compressed, not encrypted, as `docs/security/privacy-modes.md` says; only the key inside a cached key record is encrypted.
+
+### Added
+- The `keyrights` and `sharedkeys` proofs, and planted violations for them and for the reservation of an unanswered request.
+- An entry in the administrator's log says whether a person or an API key made the change.
+- Issuing and revoking a key from the dashboard (`POST` and `DELETE /management/key`) writes an entry to the administrator's log, as `/v1/api-keys` does.
+- `ANTHROPIC_API_BASE` names another server that speaks the Anthropic API, as `OPENAI_API_BASE` does for OpenAI.
+- 54 planted violations, up from 48, and 1539 offline engine tests.
+
 ## [1.1.12] - 2026-12-31
 
 Security fixes: a secret in the arguments of a model's tool call could still reach the caller, and the response cache did not follow the organization's privacy mode. Upgrade recommended. 1.1.11 and earlier are affected. The release also fixes streamed answers from local models, makes the audit log keep a row in more cases, and changes how requests are priced and how much the budget reserves.

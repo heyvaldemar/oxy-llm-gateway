@@ -27,8 +27,13 @@ services:
       OPENAI_API_BASE: http://fake-provider:9000
       # The same fake answers as Gemini's REST API, and records which key each request came with.
       GEMINI_API_BASE: http://fake-provider:9000
+      # And as Anthropic's, for the secrets the proofs send through each adapter.
+      ANTHROPIC_API_BASE: http://fake-provider:9000
       # Placeholder: the fake provider ignores credentials.
       OPENAI_API_KEY: proofs-placeholder-not-a-key
+      # The proofs' organizations use it, as an operator who shares their key would have it. The
+      # sharedkeys proof recreates the engine with one organization named, for one step.
+      OXY_SHARED_PROVIDER_KEYS: ${PROOFS_SHARED_KEYS:-all}
       # Let hundreds of concurrent requests reach the budget check instead of the
       # 10-per-second burst limiter.
       BURST_LIMIT_PER_SECOND: "100000"

@@ -1,7 +1,12 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from tests._roles import RoleAwareClient
+
 from routes.api_keys_v1 import router as api_keys_router
+
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
 
 
 def build_app(api_keys, projects):
@@ -54,7 +59,8 @@ def build_app(api_keys, projects):
             updated["id"] = self.keys[0]["id"]
             return type("R", (), {"status_code": 200, "json": lambda: [updated], "raise_for_status": lambda: None})
 
-    a.resources.http_client = FakeHttpClient(api_keys, projects)  # type: ignore
+    # The caller owns the organization: require_org_admin lets a key be issued.
+    a.resources.http_client = RoleAwareClient(FakeHttpClient(api_keys, projects), "owner")  # type: ignore
     return app
 
 

@@ -64,6 +64,8 @@ def build_app(fake_rows):
 
 import pytest  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
+
 
 @pytest.fixture(autouse=True)
 def _restore_resources():

@@ -29,7 +29,7 @@ import structlog
 
 from security_utils import log_error_safe, safe_text
 
-from .base import LLMProvider, ProviderHTTPError
+from .base import LLMProvider, ProviderHTTPError, answer_timeout
 from .pricing import PricingEngine
 
 log = structlog.get_logger()
@@ -209,7 +209,7 @@ class OpenAIProvider(LLMProvider):
                     "Authorization": f"Bearer {self.api_key}",
                     "Content-Type": "application/json"
                 },
-                timeout=60.0  # 60 seconds for non-streaming
+                timeout=answer_timeout()
             )
             response.raise_for_status()
             

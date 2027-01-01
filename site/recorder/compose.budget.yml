@@ -1,0 +1,8 @@
+# For the budget case alone, on top of compose.recorder.yml: the stand-in answers with
+# the usage of a request that carries a large context (LOOP_INPUT and LOOP_OUTPUT in
+# record.py, which stops when they differ). The other cases use the stand-in's own.
+services:
+  fake-provider:
+    environment:
+      PROMPT_TOKENS: "120000"
+      COMPLETION_TOKENS: "8000"

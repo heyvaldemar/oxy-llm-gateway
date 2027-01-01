@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<title>$title</title>
+<meta name="description" content="$about">
+<meta name="robots" content="max-image-preview:large">
+<link rel="canonical" href="$address">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="live.js" defer></script>
+<script src="page.js" defer></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxy">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="$address">
+<meta property="og:title" content="$title">
+<meta property="og:description" content="$shared">
+$card
+<script type="application/ld+json">$data</script>
+</head>
+<body>
+<a class="skip" href="#cases">Skip to the recorded cases</a>
+
+<header class="top">
+  <a class="brand" href="#demo"><img src="icon.png" alt="" width="128" height="128">Oxy</a>
+  <nav aria-label="Page">
+    <a href="#fits">How it works</a>
+    <a href="#proofs">Proofs</a>
+    <a href="#record">Requests</a>
+    <a href="#makers">Makers</a>
+    <a href="$repo">GitHub</a>
+    <a class="pill" href="#try">Try it</a>
+  </nav>
+</header>
+
+<main>
+<div class="hero" id="demo">
+  <div class="copy">
+    <h1>The gateway that can tell your AI <span class="no">no.</span></h1>
+    <p class="lede">An open-source LLM gateway that blocks leaked secrets and overspending.</p>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <canvas></canvas>
+    <div class="crowd"></div>
+    <div class="lane">
+      <div class="station from"><p class="who">Your AI agent</p><p class="is"></p></div>
+      <div class="station oxy"><p class="who">Oxy</p><div class="disc"><img src="mark.webp" alt="" width="384" height="384"><b></b></div><p class="is"></p><p class="sum"></p></div>
+      <div class="station to"><p class="who">The model provider</p><p class="is"></p></div>
+    </div>
+  </div>
+  <div class="hands"><button type="button" class="send" hidden>$invite</button><a class="pill onward" href="#try" hidden>Run Oxy yourself</a></div>
+  <div class="dock" id="cases" tabindex="-1">
+    <div class="control">
+      <p class="made">Recorded with release $version. <a href="#proofs">$tests_of caught $caught&#160;of&#160;$planted&#160;planted bugs.</a></p>
+      <nav class="tabs" aria-label="Recorded cases">$tabs</nav>
+      <button type="button" class="pause" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="bars" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/><path class="arrow" d="M4 2v12l10-6z"/></svg><span>Pause</span></button>
+    </div>
+    <div class="cases">$cases
+    </div>
+  </div>
+  <p class="note">A recording of release $version, made on $recorded_day. Not a live system. No real model was asked: a stand-in for the model provider gave the answers.</p>
+  <p class="pace">A refused request keeps knocking at the ring: that is a drawing, and only recorded requests are counted. Nothing you press leaves your browser.</p>
+  <p class="told-aloud" role="status"></p>
+</div>
+
+<section class="band" id="risks" aria-labelledby="risks-title">
+  <div class="opening">
+    <h2 id="risks-title">What can go wrong, and what Oxy does</h2>
+    <p>An automated test measured every figure here, and the link under each one leads to its proof.</p>
+  </div>
+  <ul class="risks">
+$risks
+  </ul>
+</section>
+
+<section class="band" id="dashboard" aria-labelledby="dashboard-title">
+  <div class="opening">
+    <h2 id="dashboard-title">What the AI tried, and what Oxy blocked</h2>
+    $board_about
+  </div>
+  $board
+  <p class="shots">See Oxy’s own dashboard in release $version, as pictures: <a class="shot" id="shot-overview" href="recordings/$tag/dashboard-overview.png" $overview_size data-alt="Three figures of the overview: budget usage with a red bar and the note Approaching limit, total requests, and threats blocked." data-says="The overview, with demo data. “Threats blocked” counts prompts with a secret, not every refusal.">the overview</a> and <a class="shot" id="shot-requests" href="recordings/$tag/dashboard-requests.png" $requests_size data-alt="The request list with the columns time, provider, model, status, latency, tokens and cost. Rows marked Blocked have no tokens and no cost." data-says="The request list, with demo data. A refused request has a row too, with no tokens and no cost.">the request list</a>.</p>
+  $board_note
+  <p class="forward">Not the one who would run it? <a href="$forward">Send this page to whoever runs your AI agents</a>.</p>
+</section>
+
+<section class="band" id="fits" aria-labelledby="fits-title">
+  <div class="opening">
+    <h2 id="fits-title">A <span class="whole">self-hosted</span> LLM gateway between agents and models</h2>
+    <p>Your agents call Oxy as they would call OpenAI. Oxy checks each request and passes on those it allows.</p>
+  </div>
+  <ol class="path">
+    <li>
+      <h3>Your agents</h3>
+      <p>They switch to Oxy’s base URL and to a key that Oxy issues. The provider’s key stays inside Oxy. To be stoppable, an agent names its session.</p>
+    </li>
+    <li class="ours">
+      <h3><img src="mark.webp" alt="" width="384" height="384" loading="lazy">Oxy, on your servers</h3>
+      <p>Before a request leaves, Oxy checks the key, the project’s budget, the prompt for secrets, and the agent session if the request names one.</p>
+    </li>
+    <li>
+      <h3>The model provider</h3>
+      <p>OpenAI, Anthropic, Gemini, or any <span class="whole">OpenAI-compatible</span> endpoint. It receives only what passed. A refused request does not reach it.</p>
+    </li>
+  </ol>
+  <details class="deeper">
+    <summary>For engineers: when to use it, how a budget is reserved, what happens without Redis, and what Oxy keeps</summary>
+    <p class="source">Use it when your AI agents spend money at a model provider or can carry secrets to it, and you want the budget, the check for secrets, the kill switch and the audit log on your own servers. Some call this kind of software an AI gateway or an LLM proxy.</p>
+    <dl class="facts">
+      <div><dt>A budget is reserved, not counted afterwards</dt><dd>Before a request reaches the provider, Oxy reserves an amount for it from the project’s budget in one atomic step, and refuses the request if the reserve does not fit. After the answer it settles the reserve at the real cost. The reserve is an estimate: a request that costs more than its reserve can take the project past its budget, and the next one is refused.</dd></div>
+      <div><dt>It refuses what it cannot check</dt><dd>When Redis is away, a request Oxy cannot check does not reach the provider. <a href="#proof-failclosed">See the proof<span class="told-aloud">: Oxy without Redis</span></a>.</dd></div>
+      <div><dt>It starts with one command</dt><dd><code>docker compose up</code> brings up the gateway, its dashboard, Postgres, Redis and the services around them. No cloud account is needed.</dd></div>
+      <div><dt>You choose what Oxy keeps</dt><dd>A privacy mode decides it. By default a row of the audit log keeps metadata and no prompt or answer text. A row keeps the full text only in the debug mode, which also needs a switch on the server. With the default settings Oxy also keeps the whole answer to some requests in a response cache: in Redis, for a limited time, not encrypted. In the strictest privacy mode that cache is off. The document on <a href="$repo/blob/main/docs/security/privacy-modes.md">privacy modes</a> says which answers are kept, and for how long.</dd></div>
+    </dl>
+  </details>
+</section>
+
+<section class="band" id="proofs" aria-labelledby="proofs-title">
+  <div class="opening">
+    <h2 id="proofs-title">Proofs you can check</h2>
+    <p>Oxy’s tests send these requests on every change and once a day, and a stand-in for the model provider counts what reaches it. $proof_run</p>
+    $own_run
+    $proof_old
+  </div>
+  <table class="proofs" role="table" aria-labelledby="proofs-title">
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">What happened</th><th scope="col" role="columnheader">What was tried</th><th scope="col" role="columnheader">Where to check</th></tr></thead>
+    <tbody role="rowgroup">
+$proofs
+    </tbody>
+  </table>
+  $also
+  <p class="tested"><span class="count">$barbs<b>$caught of $planted</b></span> <span>bugs that were planted in Oxy on purpose, one at a time, were caught by its tests. <a href="$run_url">See the run</a>.</span></p>
+  <details class="deeper">
+    <summary>Where these numbers come from, and what a run costs</summary>
+    <p class="source">The numbers were read from <a href="status.json">status.json</a> when this page was built. The run tested commit <a href="$repo/commit/$proof_commit">$proof_commit</a>. A proof run costs nothing in model spend: the provider in it is a recording stand-in, and the job runs on a runner GitHub does not bill for a public repository.</p>
+  </details>
+  <p class="forward">Want to see it refuse a request of your own? <a href="#try">Run Oxy yourself</a>.</p>
+</section>
+$models
+<section class="band" id="rules" aria-labelledby="rules-title">
+  <div class="opening">
+    <h2 id="rules-title">What regulators ask of AI agents</h2>
+    <p><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng">The EU AI Act</a> asks high-risk systems for logs <span class="whole">(Article 12)</span> and for a way to stop the system <span class="whole">(Article 14(4)(e))</span>. Oxy gives evidence for these two controls, never a verdict on a system. <a href="https://heyvaldemar.com/reference/ai-agent-regulated-environment/">The reference page</a> says when these duties start to apply.</p>
+    <p>The guidance <a href="https://www.cyber.gc.ca/en/guidance/careful-adoption-agentic-ai">Careful adoption of agentic AI</a>, from the Canadian Centre for Cyber Security and its partner agencies, lists measures of the same kind for AI agents. This page does not say that Oxy meets the guidance as a whole.</p>
+  </div>
+  <details class="deeper">
+    <summary>Four of its measures, in the guidance’s own words, and the part of each that Oxy covers</summary>
+    <dl class="asked">
+      <div><dt>“Limit agent resource usage by applying controls”</dt><dd>A budget for each project. The request that no longer fits within it is refused. <a href="#proof-budget">See the proof<span class="told-aloud">: the budget</span></a>.</dd></div>
+      <div><dt>“live monitoring and interruption during task execution”</dt><dd>The interruption: one call stops an agent session, and every later request in it is refused. Oxy stops the requests, not a process that runs outside it. <a href="#proof-kill">See the proof<span class="told-aloud">: the stopped session</span></a>.</dd></div>
+      <div><dt>“auditing and reversibility following task execution”</dt><dd>The auditing: a row in the audit log for every request with an accepted key. Oxy reverses nothing. <a href="#proof-audit">See the proof<span class="told-aloud">: the audit log</span></a>.</dd></div>
+      <div><dt>“fail-safe by default”</dt><dd>A request that Oxy cannot check does not reach the provider. <a href="#proof-failclosed">See the proof<span class="told-aloud">: Oxy without Redis</span></a>.</dd></div>
+    </dl>
+    <p class="source">The guidance lists more than this, least privilege among them. This page shows only what its proofs measure. For an assessment of your own, begin with Oxy’s <a href="$repo#scope-and-honest-limitations">limitations</a> and its <a href="$repo/blob/main/SECURITY.md">security policy</a>.</p>
+  </details>
+</section>
+
+<section class="band" id="record" aria-labelledby="record-title">
+  <div class="opening">
+    <h2 id="record-title">The requests, word for word</h2>
+    <p>The three cases from the top of the page. Open one to see what was sent, what came back, and what the log keeps.</p>
+  </div>
+  <div class="records">
+$exchanges
+  </div>
+  <details class="deeper">
+    <summary>How this was recorded, and what is cut out</summary>
+    <p class="source recorded">This is a recording, not a live system. It was made on $recorded_day from the released version <a href="$repo/releases/tag/$tag">$version</a>, commit <a href="$repo/commit/$commit">$commit_short</a>, by <a href="$repo/tree/main/site/recorder">a script in the repository</a>. The repository’s own stand-in for the model provider gave the model answers, so no real model was asked. $cuts</p>
+  </details>
+</section>
+
+<section class="band" id="makers" aria-labelledby="makers-title">
+  <div class="opening">
+    <h2 id="makers-title">Who makes Oxy</h2>
+    <p>Two people build and maintain Oxy, with an equal share in it. Both shaped every part of it, and each answers for one side.</p>
+  </div>
+  <ul class="makers">
+    <li>
+      <span class="face"><img src="makers/vladimir-mikhalev.jpg" alt="Portrait of Vladimir Mikhalev" width="320" height="320" loading="lazy"></span>
+      <h3>Vladimir Mikhalev</h3>
+      <p class="titles"><a href="https://www.docker.com/contributors/vladimir-mikhalev/" aria-label="Docker Captain: Vladimir Mikhalev">Docker Captain</a><span>, </span><a href="https://www.cncf.io/people/ambassadors/?p=vladimir-mikhalev" aria-label="CNCF Ambassador: Vladimir Mikhalev">CNCF Ambassador</a><span>, </span><a href="https://builder.aws.com/community/@heyvaldemar" aria-label="AWS Community Builder: Vladimir Mikhalev">AWS Community Builder</a><span>, </span><a href="https://www.credly.com/badges/c0b85821-c9f1-4446-a9af-6d43f67b893f" aria-label="IBM Champion: Vladimir Mikhalev">IBM Champion</a></p>
+      <p>What Oxy refuses and why: the budgets, the check for secrets, the kill switch and the audit log, and <a href="#proofs">the proofs in CI</a> that show each one holding. He also builds <a href="https://github.com/heyvaldemar/kubernetes-air-gapped-ai-agent">closed environments for AI agents</a> and attacks them himself. In one such test, which he described <a href="https://www.cncf.io/blog/2026/12/14/prompt-injection-evals-six-models-one-boundary-nothing-left-the-company/">on the CNCF blog</a>, most models followed a hidden instruction at least once, and no data left the boundary.</p>
+      <p class="more"><a href="https://heyvaldemar.com/vladimir-mikhalev/">heyvaldemar.com</a><a href="https://github.com/heyvaldemar" aria-label="GitHub profile of Vladimir Mikhalev">GitHub</a><a href="$repo/commits?author=heyvaldemar">His commits in Oxy</a></p>
+    </li>
+    <li>
+      <span class="face"><img src="makers/tatiana-mikhaleva.jpg" alt="Portrait of Tatiana Mikhaleva" width="320" height="320" loading="lazy"></span>
+      <h3>Tatiana Mikhaleva</h3>
+      <p class="titles"><a href="https://www.docker.com/contributors/tatiana-mikhaleva/" aria-label="Docker Captain: Tatiana Mikhaleva">Docker Captain</a><span>, </span><a href="https://www.cncf.io/people/ambassadors/?p=tatiana-mikhaleva" aria-label="CNCF Ambassador: Tatiana Mikhaleva">CNCF Ambassador</a><span>, </span><a href="https://builder.aws.com/community/@devopspink" aria-label="AWS Community Builder: Tatiana Mikhaleva">AWS Community Builder</a><span>, </span><a href="https://www.credly.com/badges/9ac32634-feaa-4094-aa64-a3a0678d6bb0/" aria-label="IBM Champion: Tatiana Mikhaleva">IBM Champion</a></p>
+      <p>How you run Oxy and what it shows you: the install with one <code>docker compose up</code>, <a href="#dashboard">the dashboard</a> with spend, keys and refused requests, and <a href="$repo/tree/main/docs">the documentation</a>. She also <a href="$repo/pull/52">fixed a fault</a> where two organizations’ Gemini requests could leave with each other’s key, and wrote the proof that catches it. Her <span class="whole">hands-on</span> workshops run on Oxy, and <a href="$repo/tree/main/docs/workshop">the lab</a> is public.</p>
+      <p class="more"><a href="https://devops.pink/tatiana-mikhaleva/">devops.pink</a><a href="https://www.youtube.com/@devopspink">YouTube</a><a href="$repo/commits?author=DevOpsPink">Her commits in Oxy</a></p>
+    </li>
+  </ul>
+</section>
+
+<section class="band" id="try" aria-labelledby="try-title">
+  <div class="panel">
+    <div class="opening">
+      <h2 id="try-title">Run Oxy yourself</h2>
+      <p>In your browser or on your own machine. Neither way needs a cloud account or a model provider’s key to start. Oxy is open source under the Apache License 2.0.</p>
+    </div>
+    <ul class="ways">
+      <li>
+        <h3>In your browser</h3>
+        <p>GitHub Codespaces builds the main branch and starts the whole stack, with a <span class="whole">stand-in</span> for the model provider. Its terminal gets a demo key and an agent session, and <a href="$repo#try-it-in-a-codespace">the README has the requests</a> to paste. No request leaves the codespace. You need a GitHub account, and the time counts against its Codespaces quota.</p>
+        <a class="pill main" href="https://codespaces.new/heyvaldemar/oxy-llm-gateway?quickstart=1">Open in GitHub Codespaces</a>
+        <p class="local">The codespace runs on secrets generated for it, not on the published development defaults.</p>
+      </li>
+      <li>
+        <h3>On your machine</h3>
+        <p>You need git and Docker with Compose. The first build takes a few minutes, and when the last command returns, the stack is up. <a href="$repo#quickstart">The quickstart</a> goes on from there: sign in to the dashboard, add your provider’s key, create an Oxy key, and send the first request. No provider’s key? <a href="$repo/tree/main/docs/workshop">The lab</a> takes you through each refusal without one.</p>
+        <div class="start"><pre class="commands" tabindex="0" role="region" aria-label="Commands to start Oxy"><span class="line">git clone https://github.com/<wbr>heyvaldemar/<wbr>oxy-llm-gateway.git
+</span><span class="line">cd oxy-llm-gateway
+</span><span class="line">git checkout -q $tag
+</span><span class="line">docker compose up -d <span class="whole">--build --wait</span></span></pre><button type="button" class="copier" hidden>Copy the commands</button><span class="told-aloud" role="status"></span></div>
+        <p class="local">The stack starts with the published development defaults, which are for local use only. Read the <a href="$repo/blob/main/SECURITY.md">security policy</a> before anyone else can reach it.</p>
+      </li>
+    </ul>
+    <ul class="go">
+      <li><a class="pill" href="$repo">Read the source</a></li>
+      <li><a class="pill" href="$repo/releases/tag/$tag">Get release $version</a></li>
+    </ul>
+    <p class="limits">Before you rely on Oxy, read its <a href="$repo#scope-and-honest-limitations">scope and honest limitations</a>. It is a reference implementation, not a managed or certified service: there is no service level agreement, and a request that costs more than Oxy reserved for it can take a project past its budget.</p>
+    <p class="forward">Not the one who would run it? <a href="$forward">Send this page to whoever runs your AI agents</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="maat">
+    <img src="mark.webp" alt="" width="384" height="384" loading="lazy">
+    <p>The mark of Oxy is the feather of Maat. In the Egyptian Book of the Dead a heart is weighed against it, and the weighing decides who may pass. Oxy weighs a request against the rules you set, lets it pass or refuses it, and writes the decision down.</p>
+  </div>
+  <nav class="ends" aria-label="Oxy on GitHub">
+    <a href="$repo">Source</a>
+    <a href="$repo/tree/main/docs">Documentation</a>
+    <a href="$repo/releases">Releases</a>
+    <a href="$repo/issues">Issues</a>
+    <a href="$repo/blob/main/SECURITY.md">Security policy</a>
+  </nav>
+  <p>Copyright 2025-2026 Tatiana Mikhaleva and Vladimir Mikhalev. <a href="$repo/blob/main/LICENSE">Apache License 2.0</a>.</p>
+  <p>This page sets no cookies and loads nothing from other sites.</p>
+</footer>
+
+<dialog class="viewer" aria-labelledby="viewer-title">
+  <h2 class="told-aloud" id="viewer-title">The dashboard of release $version</h2>
+  <div class="bar">
+    <div class="group" role="group" aria-label="Pictures">
+      <button type="button" data-shot="shot-overview">Overview</button>
+      <button type="button" data-shot="shot-requests">Requests</button>
+    </div>
+    <button type="button" class="close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg>Close</button>
+  </div>
+  <div class="table" tabindex="0" role="region" aria-label="The picture" autofocus></div>
+  <div class="foot">
+    <p class="says"></p>
+    <div class="group" role="group" aria-label="Zoom">
+      <button type="button" data-zoom="out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button type="button" data-zoom="fit">Whole picture</button>
+      <button type="button" data-zoom="in" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

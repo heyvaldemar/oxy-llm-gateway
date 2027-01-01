@@ -1,0 +1,5203 @@
+{
+ "scenario": "budget",
+ "recorded": {
+  "tag": "v1.1.13",
+  "version": "1.1.13",
+  "commit": "fde34d0caf96f5568591811bb75a0ecde56e8269",
+  "at": "2027-01-01T05:00:47.951Z",
+  "provider": "proofs/fake_provider.py"
+ },
+ "cut": [
+  {
+   "at": "/exchanges/0/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/0/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/1/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/1/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/2/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/2/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/3/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/3/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/4/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/4/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/5/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/5/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/6/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/6/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/7/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/7/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/8/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/8/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/9/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/9/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/10/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/10/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/11/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/11/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/12/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/12/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/13/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/13/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/14/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/14/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/15/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/15/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/16/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/16/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/17/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/17/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/18/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/18/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/19/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/19/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/20/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/20/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/21/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/21/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/22/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/22/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/23/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/23/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/24/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/24/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/25/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/25/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/26/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/26/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/27/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/27/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/28/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/28/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/29/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/29/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/30/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/30/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/31/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/31/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/32/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/32/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/33/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/33/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/34/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/34/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/35/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/35/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/36/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/36/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/37/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/37/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/38/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/38/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/39/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/39/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/40/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/40/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/41/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/41/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/42/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/42/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/43/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/43/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/44/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/44/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/45/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/45/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/46/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/46/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/47/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/47/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/48/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/48/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/49/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/49/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/50/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/50/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/51/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/51/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/52/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/52/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/53/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/53/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/54/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/54/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  },
+  {
+   "at": "/exchanges/55/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/55/request/body/messages/0/content",
+   "marker": "[cut: agent context, 359,854 characters]"
+  }
+ ],
+ "exchanges": [
+  {
+   "name": "loop 1",
+   "sent_at": "2027-01-01T05:00:47.953Z",
+   "took_ms": 163,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779648,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "51f400c9-9724-440e-a0b6-e7ba1b2d9ba6",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 153,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:48.118246+00:00"
+   },
+   "provider_received": 1
+  },
+  {
+   "name": "loop 2",
+   "sent_at": "2027-01-01T05:00:48.235Z",
+   "took_ms": 153,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779648,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "97989325-171a-45de-b6f5-fdbe6e47d000",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 149,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:48.390204+00:00"
+   },
+   "provider_received": 2
+  },
+  {
+   "name": "loop 3",
+   "sent_at": "2027-01-01T05:00:48.498Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779648,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "fbcff5cd-e214-403d-aa85-d1beb6018e55",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 142,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:48.644466+00:00"
+   },
+   "provider_received": 3
+  },
+  {
+   "name": "loop 4",
+   "sent_at": "2027-01-01T05:00:48.748Z",
+   "took_ms": 155,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779648,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "5207194e-9ff8-42cb-9bff-0e44895cbccb",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 150,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:48.904348+00:00"
+   },
+   "provider_received": 4
+  },
+  {
+   "name": "loop 5",
+   "sent_at": "2027-01-01T05:00:49.013Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779649,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "82401185-2bdc-4589-8ac1-bc1f1c5d4504",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:49.158634+00:00"
+   },
+   "provider_received": 5
+  },
+  {
+   "name": "loop 6",
+   "sent_at": "2027-01-01T05:00:49.263Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779649,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "ae4a1587-db6c-4fe9-8ef6-608d93a06560",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 139,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:49.408114+00:00"
+   },
+   "provider_received": 6
+  },
+  {
+   "name": "loop 7",
+   "sent_at": "2027-01-01T05:00:49.512Z",
+   "took_ms": 147,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779649,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "9c31d91f-8a74-4d80-a459-19fb6a6b8d3d",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 143,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:49.660254+00:00"
+   },
+   "provider_received": 7
+  },
+  {
+   "name": "loop 8",
+   "sent_at": "2027-01-01T05:00:49.768Z",
+   "took_ms": 157,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779649,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "048dcd59-93f8-45ac-8a9d-00d38e2a450f",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 151,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:49.951061+00:00"
+   },
+   "provider_received": 8
+  },
+  {
+   "name": "loop 9",
+   "sent_at": "2027-01-01T05:00:50.055Z",
+   "took_ms": 147,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779650,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "783ccac7-f727-43a7-bf1d-3fed8a99147d",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 143,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:50.2028+00:00"
+   },
+   "provider_received": 9
+  },
+  {
+   "name": "loop 10",
+   "sent_at": "2027-01-01T05:00:50.308Z",
+   "took_ms": 149,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779650,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "143e6883-8250-449a-b843-9db4273bfd49",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 145,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:50.458359+00:00"
+   },
+   "provider_received": 10
+  },
+  {
+   "name": "loop 11",
+   "sent_at": "2027-01-01T05:00:50.562Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779650,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "715790c2-af62-4e85-9574-775aca44525d",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:50.708843+00:00"
+   },
+   "provider_received": 11
+  },
+  {
+   "name": "loop 12",
+   "sent_at": "2027-01-01T05:00:50.820Z",
+   "took_ms": 150,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779650,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "a77c1ca4-446b-45da-b929-3ebca2478e98",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 145,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:50.971266+00:00"
+   },
+   "provider_received": 12
+  },
+  {
+   "name": "loop 13",
+   "sent_at": "2027-01-01T05:00:51.077Z",
+   "took_ms": 153,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779651,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "766ac966-0c65-4c12-9d1d-d34f76177e50",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 149,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:51.231388+00:00"
+   },
+   "provider_received": 13
+  },
+  {
+   "name": "loop 14",
+   "sent_at": "2027-01-01T05:00:51.336Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779651,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "87fa53bc-7505-4f45-ae45-1bdb63ea0c8a",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:51.482786+00:00"
+   },
+   "provider_received": 14
+  },
+  {
+   "name": "loop 15",
+   "sent_at": "2027-01-01T05:00:51.594Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779651,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "d32a51bf-a042-4f8a-8bd3-8c52ad7fbf53",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:51.740018+00:00"
+   },
+   "provider_received": 15
+  },
+  {
+   "name": "loop 16",
+   "sent_at": "2027-01-01T05:00:51.848Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779651,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "71414218-8eac-4f2a-9ed7-e0eeee031b69",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 144,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:51.997205+00:00"
+   },
+   "provider_received": 16
+  },
+  {
+   "name": "loop 17",
+   "sent_at": "2027-01-01T05:00:52.107Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779652,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "1448f67a-f02e-4df8-8825-5e48ce11db23",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 144,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:52.256331+00:00"
+   },
+   "provider_received": 17
+  },
+  {
+   "name": "loop 18",
+   "sent_at": "2027-01-01T05:00:52.360Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779652,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "d1b96bcb-9193-405f-81d1-85833ea54e60",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 144,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:52.508808+00:00"
+   },
+   "provider_received": 18
+  },
+  {
+   "name": "loop 19",
+   "sent_at": "2027-01-01T05:00:52.613Z",
+   "took_ms": 152,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779652,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "7c233a6f-0833-454d-babf-bf400002d92f",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 149,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:52.766354+00:00"
+   },
+   "provider_received": 19
+  },
+  {
+   "name": "loop 20",
+   "sent_at": "2027-01-01T05:00:52.878Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779653,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "4805a49e-bdc6-49f4-9cbb-483179e3f382",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 144,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:53.027188+00:00"
+   },
+   "provider_received": 20
+  },
+  {
+   "name": "loop 21",
+   "sent_at": "2027-01-01T05:00:53.138Z",
+   "took_ms": 146,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779653,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "be4e1f1e-88e7-4f3e-8782-3b9603d80db0",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 142,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:53.285875+00:00"
+   },
+   "provider_received": 21
+  },
+  {
+   "name": "loop 22",
+   "sent_at": "2027-01-01T05:00:53.389Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779653,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "c034ea94-e074-49a6-9d58-fafd906e560a",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 144,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:53.538282+00:00"
+   },
+   "provider_received": 22
+  },
+  {
+   "name": "loop 23",
+   "sent_at": "2027-01-01T05:00:53.647Z",
+   "took_ms": 151,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779653,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "ed386f37-1a5b-406f-81df-cabb94f7f84f",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 147,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:53.799855+00:00"
+   },
+   "provider_received": 23
+  },
+  {
+   "name": "loop 24",
+   "sent_at": "2027-01-01T05:00:53.906Z",
+   "took_ms": 141,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779654,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "d29785b4-6d00-42ca-b9de-7a0710369f48",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 137,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:54.048447+00:00"
+   },
+   "provider_received": 24
+  },
+  {
+   "name": "loop 25",
+   "sent_at": "2027-01-01T05:00:54.157Z",
+   "took_ms": 147,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779654,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "9ade77f8-670c-4226-b734-d70850fc01e4",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 143,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:54.304624+00:00"
+   },
+   "provider_received": 25
+  },
+  {
+   "name": "loop 26",
+   "sent_at": "2027-01-01T05:00:54.418Z",
+   "took_ms": 147,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779654,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "9be44f98-7e06-47d8-a1b9-dc4eb5582d80",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 143,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:54.566641+00:00"
+   },
+   "provider_received": 26
+  },
+  {
+   "name": "loop 27",
+   "sent_at": "2027-01-01T05:00:54.675Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779654,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "7515a7b9-b0a2-4e6f-8a06-4bd9318ed2de",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:54.821291+00:00"
+   },
+   "provider_received": 27
+  },
+  {
+   "name": "loop 28",
+   "sent_at": "2027-01-01T05:00:54.926Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779655,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "87203b7e-22eb-4cdd-a3e7-bb21b23f5e28",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 140,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:55.070617+00:00"
+   },
+   "provider_received": 28
+  },
+  {
+   "name": "loop 29",
+   "sent_at": "2027-01-01T05:00:55.185Z",
+   "took_ms": 146,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779655,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "60ab27ff-0d2e-4350-99ae-edbc9b2d208a",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 142,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:55.332251+00:00"
+   },
+   "provider_received": 29
+  },
+  {
+   "name": "loop 30",
+   "sent_at": "2027-01-01T05:00:55.437Z",
+   "took_ms": 146,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779655,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "ad979c89-f055-494d-a844-4c82223e0010",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 142,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:55.584648+00:00"
+   },
+   "provider_received": 30
+  },
+  {
+   "name": "loop 31",
+   "sent_at": "2027-01-01T05:00:55.691Z",
+   "took_ms": 149,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779655,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "6437e725-bf47-4a00-b69c-17a3b2d86ecb",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 145,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:55.841817+00:00"
+   },
+   "provider_received": 31
+  },
+  {
+   "name": "loop 32",
+   "sent_at": "2027-01-01T05:00:55.946Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779656,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "ab5beb0f-64f7-4994-bc6d-226519d3bee0",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 140,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:56.091374+00:00"
+   },
+   "provider_received": 32
+  },
+  {
+   "name": "loop 33",
+   "sent_at": "2027-01-01T05:00:56.196Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779656,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "13931cbe-bb9a-4581-a321-b741a67a208b",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 140,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:56.341237+00:00"
+   },
+   "provider_received": 33
+  },
+  {
+   "name": "loop 34",
+   "sent_at": "2027-01-01T05:00:56.446Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779656,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "2d859b8a-4211-4e85-a1b3-6b9934ca33bf",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 140,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:56.591378+00:00"
+   },
+   "provider_received": 34
+  },
+  {
+   "name": "loop 35",
+   "sent_at": "2027-01-01T05:00:56.696Z",
+   "took_ms": 150,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779656,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "dd1ff3ef-b5cc-426b-9a94-9332ee2f54ef",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 146,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:56.847325+00:00"
+   },
+   "provider_received": 35
+  },
+  {
+   "name": "loop 36",
+   "sent_at": "2027-01-01T05:00:56.952Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779657,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "cfa4adfc-3a34-4f18-89d3-47b14184a709",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:57.098452+00:00"
+   },
+   "provider_received": 36
+  },
+  {
+   "name": "loop 37",
+   "sent_at": "2027-01-01T05:00:57.203Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779657,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "bc250642-76b2-4e07-bc96-b961750ce70f",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 143,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:57.352593+00:00"
+   },
+   "provider_received": 37
+  },
+  {
+   "name": "loop 38",
+   "sent_at": "2027-01-01T05:00:57.460Z",
+   "took_ms": 146,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779657,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "dfcb8189-513a-41fe-9616-233786523a02",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:57.607477+00:00"
+   },
+   "provider_received": 38
+  },
+  {
+   "name": "loop 39",
+   "sent_at": "2027-01-01T05:00:57.720Z",
+   "took_ms": 197,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779657,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "74406007-f30d-4c27-9ea3-5419a0912170",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 188,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:57.917882+00:00"
+   },
+   "provider_received": 39
+  },
+  {
+   "name": "loop 40",
+   "sent_at": "2027-01-01T05:00:58.027Z",
+   "took_ms": 149,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779658,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "17500a2c-cd6c-4c30-907f-5832ca1db878",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 145,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:58.178055+00:00"
+   },
+   "provider_received": 40
+  },
+  {
+   "name": "loop 41",
+   "sent_at": "2027-01-01T05:00:58.284Z",
+   "took_ms": 145,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779658,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "3e284cf4-0731-4430-bcb3-aceb489a5a8d",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 141,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:58.430335+00:00"
+   },
+   "provider_received": 41
+  },
+  {
+   "name": "loop 42",
+   "sent_at": "2027-01-01T05:00:58.535Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779658,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "d5b147f9-1f9c-485e-8e31-ac2ad19759a1",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 140,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:58.680114+00:00"
+   },
+   "provider_received": 42
+  },
+  {
+   "name": "loop 43",
+   "sent_at": "2027-01-01T05:00:58.786Z",
+   "took_ms": 154,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779658,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "c3f94d23-23cd-4491-b37e-924b578ccd03",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 149,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:58.948948+00:00"
+   },
+   "provider_received": 43
+  },
+  {
+   "name": "loop 44",
+   "sent_at": "2027-01-01T05:00:59.048Z",
+   "took_ms": 148,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779659,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "941ddf88-61b6-48c5-88da-4412b2d32760",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 143,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:59.204672+00:00"
+   },
+   "provider_received": 44
+  },
+  {
+   "name": "loop 45",
+   "sent_at": "2027-01-01T05:00:59.307Z",
+   "took_ms": 153,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779659,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "0af8ed14-677e-42f5-8348-e114d87f167f",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 146,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:59.469681+00:00"
+   },
+   "provider_received": 45
+  },
+  {
+   "name": "loop 46",
+   "sent_at": "2027-01-01T05:00:59.571Z",
+   "took_ms": 144,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779659,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "4a2c5fd0-a0c2-4046-aacf-ad7902c8ec37",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 140,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:59.723064+00:00"
+   },
+   "provider_received": 46
+  },
+  {
+   "name": "loop 47",
+   "sent_at": "2027-01-01T05:00:59.824Z",
+   "took_ms": 153,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779659,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "132ccf2a-c2ad-40e6-a75b-1839f6507d86",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 147,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:00:59.984676+00:00"
+   },
+   "provider_received": 47
+  },
+  {
+   "name": "loop 48",
+   "sent_at": "2027-01-01T05:01:00.085Z",
+   "took_ms": 156,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779660,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "5822ac8d-6244-4536-920e-06c606e298c8",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 151,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:01:00.248001+00:00"
+   },
+   "provider_received": 48
+  },
+  {
+   "name": "loop 49",
+   "sent_at": "2027-01-01T05:01:00.348Z",
+   "took_ms": 152,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779660,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "6526815f-673b-43dd-800a-ae4ffff551b4",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 147,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:01:00.510711+00:00"
+   },
+   "provider_received": 49
+  },
+  {
+   "name": "loop 50",
+   "sent_at": "2027-01-01T05:01:00.611Z",
+   "took_ms": 150,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779660,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "493eaea6-5f0c-46e0-86a2-154b02eb4f2a",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 146,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:01:00.773972+00:00"
+   },
+   "provider_received": 50
+  },
+  {
+   "name": "loop 51",
+   "sent_at": "2027-01-01T05:01:00.873Z",
+   "took_ms": 149,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779661,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "f3995346-d00f-403f-b3dd-848379fda57a",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 146,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:01:01.034632+00:00"
+   },
+   "provider_received": 51
+  },
+  {
+   "name": "loop 52",
+   "sent_at": "2027-01-01T05:01:01.131Z",
+   "took_ms": 146,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798779661,
+     "model": "gpt-6.2-sol",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 120000,
+      "completion_tokens": 8000,
+      "total_tokens": 128000
+     }
+    }
+   },
+   "audit_row": {
+    "id": "994586f6-c7e4-4929-84dc-a9d11e3dc873",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "prompt_tokens": 120000,
+    "completion_tokens": 8000,
+    "total_tokens": 128000,
+    "tokens_input": 120000,
+    "tokens_output": 8000,
+    "tokens_total": 128000,
+    "cost_usd": 0.38,
+    "latency_ms": 142,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T05:01:01.290729+00:00"
+   },
+   "provider_received": 52
+  },
+  {
+   "name": "loop 53",
+   "sent_at": "2027-01-01T05:01:01.384Z",
+   "took_ms": 103,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 402,
+    "body": {
+     "detail": {
+      "error": {
+       "code": "BUDGET_EXCEEDED",
+       "message": "Budget limit of $20.0 exceeded.",
+       "hint": "Ask an operator to raise the project's budget_limit. Do not retry until it changes.",
+       "context": {
+        "budget_limit": 20.0,
+        "current_spend": 19.76
+       }
+      }
+     }
+    }
+   },
+   "audit_row": {
+    "id": "fc2f7d15-d617-4b48-b6af-484ab2c633cd",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 90,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+     "claimed_agent_id": null,
+     "claimed_session_id": null
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "budget_exceeded",
+    "created_at": "2027-01-01T05:01:01.480139+00:00"
+   },
+   "provider_received": 52
+  },
+  {
+   "name": "loop 54",
+   "sent_at": "2027-01-01T05:01:01.492Z",
+   "took_ms": 96,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 402,
+    "body": {
+     "detail": {
+      "error": {
+       "code": "BUDGET_EXCEEDED",
+       "message": "Budget limit of $20.0 exceeded.",
+       "hint": "Ask an operator to raise the project's budget_limit. Do not retry until it changes.",
+       "context": {
+        "budget_limit": 20.0,
+        "current_spend": 19.76
+       }
+      }
+     }
+    }
+   },
+   "audit_row": {
+    "id": "016fed39-75c8-4d26-aa86-7e568fb753f4",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 88,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+     "claimed_agent_id": null,
+     "claimed_session_id": null
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "budget_exceeded",
+    "created_at": "2027-01-01T05:01:01.585241+00:00"
+   },
+   "provider_received": 52
+  },
+  {
+   "name": "loop 55",
+   "sent_at": "2027-01-01T05:01:01.591Z",
+   "took_ms": 93,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 402,
+    "body": {
+     "detail": {
+      "error": {
+       "code": "BUDGET_EXCEEDED",
+       "message": "Budget limit of $20.0 exceeded.",
+       "hint": "Ask an operator to raise the project's budget_limit. Do not retry until it changes.",
+       "context": {
+        "budget_limit": 20.0,
+        "current_spend": 19.76
+       }
+      }
+     }
+    }
+   },
+   "audit_row": {
+    "id": "68578e50-5267-48e9-ae13-69b1bf888e8d",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 86,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+     "claimed_agent_id": null,
+     "claimed_session_id": null
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "budget_exceeded",
+    "created_at": "2027-01-01T05:01:01.68079+00:00"
+   },
+   "provider_received": 52
+  },
+  {
+   "name": "loop 56",
+   "sent_at": "2027-01-01T05:01:01.688Z",
+   "took_ms": 105,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json"
+    },
+    "body": {
+     "model": "gpt-6.2-sol",
+     "messages": [
+      {
+       "role": "system",
+       "content": "[cut: agent context, 359,854 characters]"
+      },
+      {
+       "role": "user",
+       "content": "Check the order status again"
+      }
+     ],
+     "max_completion_tokens": 8000
+    }
+   },
+   "response": {
+    "status": 402,
+    "body": {
+     "detail": {
+      "error": {
+       "code": "BUDGET_EXCEEDED",
+       "message": "Budget limit of $20.0 exceeded.",
+       "hint": "Ask an operator to raise the project's budget_limit. Do not retry until it changes.",
+       "context": {
+        "budget_limit": 20.0,
+        "current_spend": 19.76
+       }
+      }
+     }
+    }
+   },
+   "audit_row": {
+    "id": "12158c55-7eeb-4f2c-8b2f-5e0f7c30557b",
+    "organization_id": "7e19fe82-5030-44d9-b40c-2dea2198f965",
+    "api_key_id": "b9606494-10f6-4f34-aefa-d68501d0d7be",
+    "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+    "user_id": "e0990c33-018e-44b5-ad2d-df9780ba0511",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6.2-sol",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 90,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "8278fcaa-71bd-4115-be45-cbf443f5e5d9",
+     "claimed_agent_id": null,
+     "claimed_session_id": null
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "budget_exceeded",
+    "created_at": "2027-01-01T05:01:01.784671+00:00"
+   },
+   "provider_received": 52
+  }
+ ],
+ "budget_usd": "20",
+ "stand_in_usage": {
+  "prompt_tokens": 120000,
+  "completion_tokens": 8000
+ }
+}

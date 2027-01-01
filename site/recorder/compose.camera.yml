@@ -1,0 +1,8 @@
+# For the dashboard's pictures alone, on top of compose.recorder.yml: the stand-in answers
+# with the usage of a request that carries a large context (INPUT and OUTPUT in camera.py,
+# which stops when they differ).
+services:
+  fake-provider:
+    environment:
+      PROMPT_TOKENS: "200000"
+      COMPLETION_TOKENS: "10000"

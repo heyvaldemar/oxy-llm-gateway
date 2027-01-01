@@ -1,0 +1,47 @@
+# Overlay for recording the page's answers. It goes last, after the release's own
+# docker-compose.yml, proofs/docker-compose.proofs.yml (the recording fake
+# provider) and .devcontainer/compose.codespaces.yml (one origin on port 3080).
+# README.md, "Recording", has the commands.
+#
+# The release tree is unpacked into site/.release/<tag>, so ../.. is site/.
+services:
+  # Nothing is published on the host: the recorder and the camera are inside the
+  # stack's own network, and a second Oxy stack can run next to this one.
+  engine:
+    ports: !reset []
+  ui:
+    ports: !reset []
+  nginx-postgrest:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
+  fake-provider:
+    ports: !reset []
+  demo-proxy:
+    ports: !reset []
+
+  recorder:
+    profiles: [record]
+    # The same pinned image as the fake provider's.
+    image: docker.io/library/python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+    command: ["python", "-I", "/site/recorder/record.py"]
+    volumes:
+      - ../../recorder:/site/recorder:ro
+      - ../../recordings:/site/recordings
+      - .:/release:ro
+    networks:
+      - default
+
+  camera:
+    profiles: [record]
+    build:
+      context: ../../recorder
+      dockerfile: browser.Dockerfile
+    command: ["python3", "/site/recorder/camera.py"]
+    # In the proxy's network namespace: the browser opens http://localhost:3080,
+    # the one origin the dashboard was built for.
+    network_mode: "service:demo-proxy"
+    volumes:
+      - ../../recorder:/site/recorder:ro
+      - ../../recordings:/site/recordings
+      - .:/release:ro

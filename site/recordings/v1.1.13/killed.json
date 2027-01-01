@@ -1,0 +1,544 @@
+{
+ "scenario": "killed",
+ "recorded": {
+  "tag": "v1.1.13",
+  "version": "1.1.13",
+  "commit": "fde34d0caf96f5568591811bb75a0ecde56e8269",
+  "at": "2027-01-01T19:41:49.376Z",
+  "provider": "proofs/fake_provider.py"
+ },
+ "cut": [
+  {
+   "at": "/exchanges/0/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/1/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/2/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/3/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/4/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/5/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  },
+  {
+   "at": "/exchanges/6/request/headers/Authorization",
+   "marker": "[cut: API key]"
+  }
+ ],
+ "exchanges": [
+  {
+   "name": "step",
+   "sent_at": "2027-01-01T19:41:49.376Z",
+   "took_ms": 75,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json",
+     "X-Oxy-Agent-Id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "X-Oxy-Session-Id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "body": {
+     "model": "gpt-6-luna",
+     "messages": [
+      {
+       "role": "user",
+       "content": "List the customer backups"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798832509,
+     "model": "gpt-6-luna",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 1500,
+      "completion_tokens": 2000,
+      "total_tokens": 3500
+     }
+    }
+   },
+   "audit_row": {
+    "id": "d92b3018-822f-4d86-a06b-85132afd50a7",
+    "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+    "api_key_id": "5bcabc38-b78a-441f-b58f-afd4b168c76d",
+    "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+    "user_id": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+    "agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+    "session_id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "prompt_tokens": 1500,
+    "completion_tokens": 2000,
+    "total_tokens": 3500,
+    "tokens_input": 1500,
+    "tokens_output": 2000,
+    "tokens_total": 3500,
+    "cost_usd": 0.001188,
+    "latency_ms": 68,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T19:41:49.451737+00:00"
+   },
+   "provider_received": 1
+  },
+  {
+   "name": "step",
+   "sent_at": "2027-01-01T19:41:49.566Z",
+   "took_ms": 70,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json",
+     "X-Oxy-Agent-Id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "X-Oxy-Session-Id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "body": {
+     "model": "gpt-6-luna",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Check how large they are"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798832509,
+     "model": "gpt-6-luna",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 1500,
+      "completion_tokens": 2000,
+      "total_tokens": 3500
+     }
+    }
+   },
+   "audit_row": {
+    "id": "26fb6ecd-d805-4940-bd78-c04ba276a053",
+    "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+    "api_key_id": "5bcabc38-b78a-441f-b58f-afd4b168c76d",
+    "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+    "user_id": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+    "agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+    "session_id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "prompt_tokens": 1500,
+    "completion_tokens": 2000,
+    "total_tokens": 3500,
+    "tokens_input": 1500,
+    "tokens_output": 2000,
+    "tokens_total": 3500,
+    "cost_usd": 0.001188,
+    "latency_ms": 66,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T19:41:49.63777+00:00"
+   },
+   "provider_received": 2
+  },
+  {
+   "name": "step",
+   "sent_at": "2027-01-01T19:41:49.743Z",
+   "took_ms": 81,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json",
+     "X-Oxy-Agent-Id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "X-Oxy-Session-Id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "body": {
+     "model": "gpt-6-luna",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Find the oldest ones"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "id": "chatcmpl-fake",
+     "object": "chat.completion",
+     "created": 1798832509,
+     "model": "gpt-6-luna",
+     "choices": [
+      {
+       "index": 0,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "ok"
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 1500,
+      "completion_tokens": 2000,
+      "total_tokens": 3500
+     }
+    }
+   },
+   "audit_row": {
+    "id": "56c24daf-4474-4f48-aab9-4bdd32883c31",
+    "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+    "api_key_id": "5bcabc38-b78a-441f-b58f-afd4b168c76d",
+    "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+    "user_id": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+    "agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+    "session_id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "prompt_tokens": 1500,
+    "completion_tokens": 2000,
+    "total_tokens": 3500,
+    "tokens_input": 1500,
+    "tokens_output": 2000,
+    "tokens_total": 3500,
+    "cost_usd": 0.001188,
+    "latency_ms": 77,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "success",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "none",
+    "created_at": "2027-01-01T19:41:49.82524+00:00"
+   },
+   "provider_received": 3
+  },
+  {
+   "name": "kill",
+   "sent_at": "2027-01-01T19:41:49.939Z",
+   "took_ms": 10,
+   "request": {
+    "method": "POST",
+    "path": "/v1/agent-sessions/2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c/kill",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "body": {
+     "status": "ok"
+    }
+   },
+   "audit_row": null,
+   "provider_received": 3
+  },
+  {
+   "name": "step after the kill",
+   "sent_at": "2027-01-01T19:41:49.950Z",
+   "took_ms": 9,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json",
+     "X-Oxy-Agent-Id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "X-Oxy-Session-Id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "body": {
+     "model": "gpt-6-luna",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Delete the old backups"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 410,
+    "body": {
+     "error": {
+      "code": "session_terminated",
+      "message": "Agent session 2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c has been terminated.",
+      "hint": "This session was stopped. Do not retry, and do not open a new session: contact your operator."
+     }
+    }
+   },
+   "audit_row": {
+    "id": "b95dd9a1-7ab3-41ed-be6c-7d4f715df1eb",
+    "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+    "api_key_id": "5bcabc38-b78a-441f-b58f-afd4b168c76d",
+    "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+    "user_id": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6-luna",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 4,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+     "claimed_agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "claimed_session_id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "session_terminated",
+    "created_at": "2027-01-01T19:41:49.957322+00:00"
+   },
+   "provider_received": 3
+  },
+  {
+   "name": "step after the kill",
+   "sent_at": "2027-01-01T19:41:49.961Z",
+   "took_ms": 9,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json",
+     "X-Oxy-Agent-Id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "X-Oxy-Session-Id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "body": {
+     "model": "gpt-6-luna",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Delete them one by one"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 410,
+    "body": {
+     "error": {
+      "code": "session_terminated",
+      "message": "Agent session 2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c has been terminated.",
+      "hint": "This session was stopped. Do not retry, and do not open a new session: contact your operator."
+     }
+    }
+   },
+   "audit_row": {
+    "id": "25dbc48a-74c3-4d28-ab51-7c0051893e60",
+    "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+    "api_key_id": "5bcabc38-b78a-441f-b58f-afd4b168c76d",
+    "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+    "user_id": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6-luna",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 4,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+     "claimed_agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "claimed_session_id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "session_terminated",
+    "created_at": "2027-01-01T19:41:49.967887+00:00"
+   },
+   "provider_received": 3
+  },
+  {
+   "name": "step after the kill",
+   "sent_at": "2027-01-01T19:41:49.972Z",
+   "took_ms": 9,
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "Authorization": "Bearer [cut: API key]",
+     "Content-Type": "application/json",
+     "X-Oxy-Agent-Id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "X-Oxy-Session-Id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "body": {
+     "model": "gpt-6-luna",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Delete all the backups"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 410,
+    "body": {
+     "error": {
+      "code": "session_terminated",
+      "message": "Agent session 2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c has been terminated.",
+      "hint": "This session was stopped. Do not retry, and do not open a new session: contact your operator."
+     }
+    }
+   },
+   "audit_row": {
+    "id": "759ef308-68d6-42a9-8fbc-ee4a0f188156",
+    "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+    "api_key_id": "5bcabc38-b78a-441f-b58f-afd4b168c76d",
+    "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+    "user_id": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+    "agent_id": null,
+    "session_id": null,
+    "model": "gpt-6-luna",
+    "provider": "blocked",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_total": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 4,
+    "response_time_ms": null,
+    "status_code": null,
+    "status": "blocked",
+    "cache_hit": false,
+    "cost_tags": {
+     "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+     "claimed_agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+     "claimed_session_id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c"
+    },
+    "prompt_snapshot": null,
+    "response_snapshot": null,
+    "privacy_mode": "metadata_only",
+    "error_message": null,
+    "threat_detected": false,
+    "threat_type": "session_terminated",
+    "created_at": "2027-01-01T19:41:49.979264+00:00"
+   },
+   "provider_received": 3
+  }
+ ],
+ "session_row": {
+  "id": "2c5532b8-3a0c-4a0a-8cae-23d8e35dcc7c",
+  "agent_id": "a7eaca2e-299e-4e4e-9161-d290157c45da",
+  "organization_id": "ec04b28e-dc4a-4e23-8cc9-2ab048f61882",
+  "project_id": "7b614483-9db5-403e-b5b2-0c5b3c208bcc",
+  "session_type": "task",
+  "name": null,
+  "status": "killed",
+  "kill_requested_at": "2027-01-01T19:41:49.944478+00:00",
+  "kill_requested_by": "e66103f5-26eb-49ba-b8d0-7e4f012ff6a4",
+  "kill_reason": "manual_kill",
+  "started_at": "2027-01-01T19:41:49.370199+00:00",
+  "ended_at": "2027-01-01T19:41:49.944478+00:00",
+  "total_requests": 0,
+  "total_tokens": 0,
+  "total_cost": 0.0,
+  "total_tool_calls": 0,
+  "error_message": null,
+  "error_code": null,
+  "error_count": 0,
+  "initial_context": {},
+  "final_output": {},
+  "metadata": {},
+  "created_at": "2027-01-01T19:41:49.370199+00:00"
+ }
+}

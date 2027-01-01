@@ -1,0 +1,5 @@
+.release/
+dist/
+dist-shots/
+__pycache__/
+.claude/

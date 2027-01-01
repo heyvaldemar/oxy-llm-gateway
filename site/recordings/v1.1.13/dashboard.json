@@ -1,0 +1,150 @@
+{
+ "scenario": "dashboard",
+ "recorded": {
+  "tag": "v1.1.13",
+  "version": "1.1.13",
+  "commit": "fde34d0caf96f5568591811bb75a0ecde56e8269",
+  "at": "2027-01-01T05:00:04.365Z",
+  "provider": "proofs/fake_provider.py"
+ },
+ "budget_usd": "50",
+ "pictures": {
+  "overview": {
+   "page": "/dashboard",
+   "width": 976,
+   "height": 190
+  },
+  "requests": {
+   "page": "/dashboard/requests",
+   "width": 1036,
+   "height": 536
+  }
+ },
+ "rows_shown": 8,
+ "sent": [
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "secret",
+   "status": 451,
+   "tokens": 0,
+   "cost_usd": 0.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "kill",
+   "status": 200
+  },
+  {
+   "name": "killed",
+   "status": 410,
+   "tokens": 0,
+   "cost_usd": 0.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "served",
+   "status": 200,
+   "tokens": 210000,
+   "cost_usd": 3.0
+  },
+  {
+   "name": "budget",
+   "status": 402,
+   "tokens": 0,
+   "cost_usd": 0.0
+  },
+  {
+   "name": "budget",
+   "status": 402,
+   "tokens": 0,
+   "cost_usd": 0.0
+  }
+ ]
+}

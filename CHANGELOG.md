@@ -34,7 +34,7 @@ Read before upgrading, several things that worked before are now refused:
 - An entry in the administrator's log says whether a person or an API key made the change.
 - Issuing and revoking a key from the dashboard (`POST` and `DELETE /management/key`) writes an entry to the administrator's log, as `/v1/api-keys` does.
 - `ANTHROPIC_API_BASE` names another server that speaks the Anthropic API, as `OPENAI_API_BASE` does for OpenAI.
-- 54 planted violations, up from 48, and 1539 offline engine tests.
+- 54 planted violations, up from 48, and 1539 offline engine tests. Every proof held and every violation was caught in [CI run 53075665425](https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/53075665425), and the README's proofs table has that run's numbers.
 
 ## [1.1.12] - 2026-12-31
 

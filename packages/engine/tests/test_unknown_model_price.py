@@ -33,6 +33,12 @@ def _post(client, model, **extra):
 @pytest.mark.parametrize("model, env", [
     ("gpt-99-pro", "OPENAI_API_KEY"),
     ("claude-opus-99", "ANTHROPIC_API_KEY"),
+    # The names open-weight models go by at a paid OpenAI-compatible endpoint. The route is
+    # case sensitive and sends them there; up to 1.1.12 the price was not, and made them free.
+    ("DeepSeek-V3", "OPENAI_API_KEY"),
+    ("Qwen/Qwen2.5-72B", "OPENAI_API_KEY"),
+    ("Llama-3.3-70B", "OPENAI_API_KEY"),
+    ("Mistral-Large-2411", "OPENAI_API_KEY"),
 ])
 def test_an_unknown_model_is_counted_no_cheaper_than_the_dearest_known(gateway, monkeypatch, model, env):  # noqa: F811
     monkeypatch.setenv(env, "proof-placeholder")

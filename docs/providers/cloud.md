@@ -13,8 +13,8 @@ Oxy proxies to major cloud LLMs using your API keys. Configuration is controlled
 - No cost cap beyond configured budgets/alerts you set.
 
 ## Configuration
-- Set provider keys in environment (e.g., `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`).
-- Use management endpoints (`/v1/providers/config`) to enable/disable providers per org/project where applicable.
+- Set provider keys in environment (e.g., `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`). A key set there serves only the organizations named in `OXY_SHARED_PROVIDER_KEYS` (their ids, or `all`); every other organization adds its own on the provider page.
+- Use management endpoints (`/v1/providers/config`), signed in as an owner or admin, to enable/disable providers per org/project where applicable.
 - Keys are expected in environment/Supabase; they are not stored in UI DB.
 
 ## Sending requests

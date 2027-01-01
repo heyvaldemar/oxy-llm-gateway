@@ -65,8 +65,8 @@ from core import (
     DLP_PATTERNS,  # DLP scanning patterns (ALWAYS ENABLED)
     EMAIL_PATTERN,
 )
-from core.control import (ControlUnavailable, canonical_uuid, check_execution_allowed, is_session_terminated,
-                          get_org_status)
+from core.control import (LIVE_SESSION_STATUSES, ControlUnavailable, canonical_uuid, check_execution_allowed,
+                          get_org_status, is_session_terminated, session_context_key)
 from dependencies import (
     build_api_key_dependency,
     db_error_log_fields,
@@ -82,7 +82,12 @@ from providers import provider_registry, ProviderHTTPError, PricingEngine
 from core.costs import calculate_cost, record_request
 from core.privacy_logging import DEFAULT_MODE
 from core.recorded_text import MODEL_NAME_LIMIT, UNFIT_NAME, clean_name, name_forms, tool_name_for_row
-from core.redaction import as_searched, redact_arguments, redact_call_arguments
+from core.redaction import (
+    API_KEY_SETTING, CARD_ALONE, as_searched, card_text, model_for_row, redact_arguments, redact_call_arguments,
+)
+from core.provider_failure import may_have_been_charged
+from core.request_scan import body_texts
+from core.shared_keys import SWITCH as SHARED_KEYS_SWITCH, may_use_shared_keys
 from core.tool_call_log import write_tool_call_log
 import re  # For DLP regex scanning
 from routes.usage import get_org_monthly_usage, increment_org_monthly_usage, current_month_slug
@@ -280,6 +285,7 @@ async def _provider_key_from_config(organization_id: str, provider_name: str) ->
     # deployment any provider should be able to use the same pattern, so
     # also pick up ANTHROPIC_API_KEY and GOOGLE_API_KEY (or GEMINI_API_KEY)
     # when the dashboard hasn't been used to onboard a per-org key.
+    # The operator's keys: only for the organizations the operator names.
     _ENV_FALLBACK = {
         "openai": ("OPENAI_API_KEY",),
         "anthropic": ("ANTHROPIC_API_KEY",),
@@ -295,6 +301,8 @@ async def _provider_key_from_config(organization_id: str, provider_name: str) ->
         if candidate:
             env_fallback_key = candidate
             break
+    if env_fallback_key and not may_use_shared_keys(organization_id):
+        env_fallback_key = None
     
     try:
         # STEP 1: Get the vault secret ID from providers table
@@ -345,7 +353,8 @@ async def _provider_key_from_config(organization_id: str, provider_name: str) ->
             }.get(provider_name, f"{provider_name.upper()}_API_KEY")
             raise ProviderNotConfigured(
                 provider_name,
-                f"Provider '{provider_name}' not configured. Add your API key in Settings or set {env_var_hint} for local development."
+                f"Provider '{provider_name}' not configured for this organization. Add its API key on the provider "
+                f"page. The operator's own {env_var_hint} serves only the organizations named in {SHARED_KEYS_SWITCH}."
             )
         
         key_secret_id = rows[0].get('key_secret_id')
@@ -546,6 +555,17 @@ def _count_parts(parts: list, found: dict) -> list:
     return out
 
 
+def _misshapen(body: dict) -> Optional[str]:
+    """The name of the field that is not a list of objects, or None. `tools` and `functions` may
+    be left out or null; `messages` left out is the provider's to refuse."""
+    for name in ("messages", "tools", "functions"):
+        if name not in body or (body[name] is None and name != "messages"):
+            continue
+        if not isinstance(body[name], list) or not all(isinstance(item, dict) for item in body[name]):
+            return name
+    return None
+
+
 def reserved_tokens(provider: str, model: str, body: dict) -> tuple:
     """(input, output) tokens a request is reserved for. Input: three bytes of what is sent to a
     token, which is on the high side for text, and never less than 500 a message plus 1,000.
@@ -696,8 +716,7 @@ async def _model_of(request: Request) -> str:
             if len(raw) > REFUSED_BODY_READ_LIMIT:
                 return "unknown"
         body = json.loads(bytes(raw))
-        model = body.get("model") if isinstance(body, dict) else None
-        return clean_name(model) or "unknown"
+        return model_for_row(body.get("model") if isinstance(body, dict) else None)
     except Exception:
         return "unknown"
 
@@ -763,19 +782,27 @@ async def record_failed_request(
     request_start_ms: float,
     agent_id: Optional[str] = None,
     session_id: Optional[str] = None,
+    error: Optional[BaseException] = None,
 ) -> None:
     """Write the request_logs row of a request the gateway accepted and could not serve
     (the provider answered with an error, could not be reached, or the request could not
-    be built), and give back the budget that was reserved for it.
+    be built). The budget reserved for it is given back where nothing can be owed for
+    `error`; otherwise it stays spent, and the row shows it as the request's cost with
+    the threat type "no_answer" (core/provider_failure.py).
 
     Awaited, never queued. Up to 1.1.3 these paths queued the row as a background task and
     then raised: FastAPI does not run background tasks of a request that raises, so such a
     request left no row and its reservation stayed counted as spent for good.
     """
+    unanswered = may_have_been_charged(error)
+    cost = (reserved_amount or Decimal("0")) if unanswered else Decimal("0")
+    if unanswered:
+        log.warning("reservation_kept_no_answer", provider=provider, project_id=key_data.get("project_id"),
+                    cost=float(cost))
     try:
         await log_request(
             key_data["user_id"], key_data["project_id"], key_data["organization_id"], model, provider,
-            "error", "safe", "none", 0, 0, Decimal("0"), subscription_id, reserved_amount,
+            "error", "safe", "no_answer" if unanswered else "none", 0, 0, cost, subscription_id, reserved_amount,
             api_key_id=key_data.get("key_id"), agent_id=agent_id, session_id=session_id,
             privacy_mode=privacy_mode,
             prompt_text=prompt_text,
@@ -889,18 +916,17 @@ async def check_and_celebrate_first_request(user_id: str, cost: Decimal, model: 
 # Every request is scanned, in every environment.
 # ============================================================================
 
-API_KEY_SETTING = r"api_key\s*=\s*[A-Za-z0-9_\-]{8,}"
-
-
-def scan_for_secrets(messages: list) -> dict:
+def scan_for_secrets(messages: list, cards_alone: bool = False) -> dict:
     """
     Scan messages for sensitive data (API keys, secrets, PII).
-    
+
     CRITICAL: This function runs ALWAYS - no environment bypass.
-    
+
     Args:
         messages: List of message dicts with 'content' field
-        
+        cards_alone: a card number counts only where it stands apart, not inside a longer
+            run of digits or a UUID (core/request_scan.card_text)
+
     Returns:
         dict with:
             - threat_detected: bool
@@ -944,8 +970,11 @@ def scan_for_secrets(messages: list) -> dict:
 
     # Scan for each DLP pattern
     for pattern_name, pattern_regex in DLP_PATTERNS.items():
+        searched = all_content
+        if cards_alone and pattern_name == "credit_card":
+            pattern_regex, searched = CARD_ALONE, card_text(all_content)
         try:
-            matches = re.findall(pattern_regex, all_content, re.IGNORECASE)
+            matches = re.findall(pattern_regex, searched, re.IGNORECASE)
             if matches:
                 threat_detected = True
                 threat_types.append(pattern_name)
@@ -958,12 +987,31 @@ def scan_for_secrets(messages: list) -> dict:
                 )
         except re.error as e:
             log.error("dlp_regex_error", pattern=pattern_name, error=str(e)[:100])
-    
+
     return {
         "threat_detected": threat_detected,
         "threat_type": threat_types[0] if threat_types else "none",
         "threat_count": threat_count,
         "details": threat_types
+    }
+
+
+def scan_request_for_secrets(messages: list, body: dict) -> dict:
+    """What a request holds, its tool definitions apart (scan_tools_for_secrets).
+
+    A message's text is read as scan_for_secrets reads it, and everything else the provider would
+    receive is read too: every string, key and number of the body (core/request_scan).
+    """
+    text = scan_for_secrets(messages)
+    rest = {k: v for k, v in body.items() if k not in ("tools", "functions")}
+    # Ids of long digits are ordinary there, so a card number has to stand apart.
+    whole = scan_for_secrets([{"content": "\n".join(body_texts(rest))}], cards_alone=True)
+    found = text["details"] + [name for name in whole["details"] if name not in text["details"]]
+    return {
+        "threat_detected": bool(found),
+        "threat_type": found[0] if found else "none",
+        "threat_count": max(text["threat_count"], whole["threat_count"]),
+        "details": found,
     }
 
 
@@ -1019,30 +1067,21 @@ def scan_tools_for_secrets(tools: list) -> dict:
     - Default values
     
     Args:
-        tools: List of tool/function definitions (OpenAI format)
-        
+        tools: What the request sends as `tools` or `functions`, whatever its shape
+
     Returns:
         dict with threat info
     """
     if not tools:
         return {"threat_detected": False, "threat_type": "none", "threat_count": 0, "details": []}
-    
+
     threat_detected = False
     threat_types = []
     threat_count = 0
-    
-    # Extract all text from tool definitions
-    all_content = ""
-    for tool in tools:
-        # Handle OpenAI format: {"type": "function", "function": {...}}
-        if isinstance(tool, dict):
-            func = tool.get("function", tool)  # Support both formats
-            all_content += func.get("name", "") + " "
-            all_content += func.get("description", "") + " "
-            # Stringify parameters schema (could contain examples with secrets)
-            params = func.get("parameters", {})
-            all_content += json.dumps(params) + " "
-    
+
+    # Everything in them: a provider receives a definition whole, its custom fields too.
+    all_content = "\n".join(body_texts(tools))
+
     # Scan for each DLP pattern
     for pattern_name, pattern_regex in DLP_PATTERNS.items():
         try:
@@ -1223,6 +1262,7 @@ AGENT_OWNER_TTL_SECONDS = 300
 # What the caller of a stopped session is told.
 STOPPED_SESSION_HINT = ("This session was stopped. Do not retry, and do not open a new session: "
                         "contact your operator.")
+FINISHED_SESSION_HINT = "A finished session takes no more requests. Start a new session for new work."
 
 
 class AgentContextRefused(Exception):
@@ -1257,16 +1297,18 @@ async def _session_row_from_db(session_id: str) -> Optional[dict]:
     if not rows:
         return None
     row = rows[0]
+    terminated = row.get("status") == "killed" or bool(row.get("kill_requested_at"))
     return {
         "organization_id": str(row.get("organization_id")),
         "agent_id": str(row.get("agent_id")),
-        "terminated": row.get("status") == "killed" or bool(row.get("kill_requested_at")),
+        "terminated": terminated,
+        "finished": None if terminated or row.get("status") in LIVE_SESSION_STATUSES else row.get("status"),
     }
 
 
 async def _session_context(session_id: str) -> tuple[Optional[dict], bool]:
     """(row, read_from_database_now). Redis copy first, the database on a miss or a Redis error."""
-    cache_name = f"oxy:session:{session_id}:ctx"
+    cache_name = session_context_key(session_id)
     if resources.redis is not None:
         try:
             raw = await resources.redis.get(cache_name)
@@ -1365,7 +1407,8 @@ async def resolve_agent_context(request_headers: dict, organization_id: str) -> 
             )
         agent_id = row.get("agent_id")
         terminated = bool(row.get("terminated"))
-        if not terminated:
+        finished = row.get("finished")
+        if not terminated and not finished:
             try:
                 terminated = await is_session_terminated(session_id)
             except ControlUnavailable:
@@ -1373,7 +1416,15 @@ async def resolve_agent_context(request_headers: dict, organization_id: str) -> 
                     # The copy came from Redis, which has stopped answering: ask the database.
                     fresh_row = await _session_row_from_db(session_id)
                     terminated = fresh_row is None or bool(fresh_row.get("terminated"))
+                    finished = fresh_row and fresh_row.get("finished")
                 # A row read from the database just now already decides.
+        if finished:
+            log.warning("agent_session_finished", session_id=session_id, status=finished)
+            raise AgentContextRefused(
+                410, "session_finished",
+                f"Agent session {session_id} has finished.",
+                hint=FINISHED_SESSION_HINT,
+            )
         if terminated:
             log.warning("agent_session_killed", session_id=session_id)
             raise AgentContextRefused(
@@ -1666,11 +1717,22 @@ async def chat_completions_proxy(
         )
         raise HTTPException(status_code=400, detail="Invalid JSON body")
 
+    # Everything below reads messages and tools as lists of objects.
+    misshapen = _misshapen(body_dict)
+    if misshapen:
+        await record_blocked_request(
+            key_data=key_data, model=model_for_row(model), messages=[], reason="invalid_request",
+            request_start_ms=request_start_ms,
+        )
+        raise HTTPException(status_code=400, detail={"error": {
+            "code": "INVALID_REQUEST_SHAPE", "message": f"'{misshapen}' must be a list of objects."}})
+
     # The name is checked before anything uses it (core/recorded_text). Only the cleaned
     # one is used from here on; the refusal comes after the DLP scan, which sees the
     # request first.
     cleaned = clean_name(model)
     model_refused = not cleaned or cleaned != model
+    # A name that holds a secret is refused by the scan below, and no row keeps it (core/costs).
     model = cleaned or "unknown"
     # What a provider would bill above what is counted here is not passed to it: (message, hint).
     unbilled = None
@@ -1773,10 +1835,11 @@ async def chat_completions_proxy(
     # v0.1 scope: secrets/keys/PCI only (no broad PII). Messages/tools are
     # hard-blocked here; tool call arguments are handled later via log+redact.
     # =========================================================================
-    
-    # 1. Scan messages
+
+    # 1. Everything the provider would receive, not the messages alone. The tools are read
+    #    below, so that a finding there is named as theirs.
     dlp_mode = key_data.get("dlp_mode", "block")
-    dlp_result = scan_for_secrets(messages)
+    dlp_result = scan_request_for_secrets(messages, body_dict)
     threat_detected = dlp_result["threat_detected"]
     threat_type = dlp_result["threat_type"]
     threat_count = dlp_result["threat_count"]
@@ -1794,10 +1857,9 @@ async def chat_completions_proxy(
                        user_id=user_id,
                        threats=tool_dlp_result["details"])
     
-    # 3. 🆕 Scan legacy functions (convert to tools format)
+    # 3. The legacy `functions`
     if functions:
-        legacy_tools = [{"type": "function", "function": f} for f in functions]
-        func_dlp_result = scan_tools_for_secrets(legacy_tools)
+        func_dlp_result = scan_tools_for_secrets(functions)
         if func_dlp_result["threat_detected"]:
             threat_detected = True
             threat_type = _first_threat_type(threat_type, func_dlp_result["threat_type"])
@@ -2172,7 +2234,7 @@ async def chat_completions_proxy(
             # or after the client is gone.
             seen = {"text": {}, "calls": {}, "prompt_tokens": 0, "completion_tokens": 0,
                     "started": False, "output": False, "usage": False, "end": None,
-                    "reported": None, "tier": None}
+                    "reported": None, "tier": None, "error": None}
             # The gateway asks OpenAI for a stream's usage itself (providers/openai_provider.py).
             options = body_dict.get("stream_options")
             keep_usage = provider_name == "openai" and not (isinstance(options, dict) and options.get("include_usage") is True)
@@ -2249,6 +2311,7 @@ async def chat_completions_proxy(
                     if seen["end"]:
                         return  # the client already has [DONE]
                     seen["end"] = "failed"
+                    seen["error"] = stream_error
                     # Yield error as SSE event
                     error_event = {
                         "error": {
@@ -2272,8 +2335,8 @@ async def chat_completions_proxy(
                     privacy_mode=privacy_mode, prompt_text=json.dumps(messages),
                     latency_ms=int((time.monotonic() - request_start_ms) * 1000),
                 )
-                if end == "failed" and not seen["output"]:
-                    # The provider answered with an error and produced nothing.
+                if end == "failed" and not seen["output"] and not may_have_been_charged(seen["error"]):
+                    # Never sent, or the provider answered with an error and produced nothing.
                     await record_request(
                         **row, status="error", threat="safe", threat_type="none",
                         prompt_tokens=0, completion_tokens=0, cost=Decimal("0"), response_text=None,
@@ -2324,6 +2387,8 @@ async def chat_completions_proxy(
                 status = {"complete": "success", "failed": "error"}.get(end, "interrupted")
                 if status == "interrupted" and threat_type == "none":
                     threat_type = end
+                if status == "error" and not seen["output"] and threat_type == "none":
+                    threat_type = "no_answer"  # the cost is what was reserved: an estimate
 
                 await record_request(
                     **row, status=status,
@@ -2484,12 +2549,30 @@ async def chat_completions_proxy(
                 headers=headers if headers else None
             )
     
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        # The provider answered and the answer cannot be read. Before ValueError, which they are.
+        log.error("provider_answer_unreadable", user_id=user_id, provider=provider_name, error_type=type(e).__name__)
+        await record_failed_request(
+            key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
+            reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id, error=e,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "error": {
+                    "code": "PROVIDER_UNREADABLE_ANSWER",
+                    "message": f"{provider_name} answered with something that is not JSON.",
+                    "provider": provider_name
+                }
+            }
+        )
     except ValueError as e:
         log.error("provider_request_config_error", user_id=user_id, error=str(e))
         await record_failed_request(
             key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
             reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
-            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id, error=e,
         )
         raise HTTPException(
             status_code=400,
@@ -2515,7 +2598,7 @@ async def chat_completions_proxy(
         await record_failed_request(
             key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
             reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
-            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id, error=e,
         )
         raise HTTPException(
             status_code=status_code,
@@ -2543,7 +2626,7 @@ async def chat_completions_proxy(
         await record_failed_request(
             key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
             reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
-            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id, error=e,
         )
         raise HTTPException(
             status_code=status_code,
@@ -2565,8 +2648,12 @@ async def chat_completions_proxy(
         await record_failed_request(
             key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
             reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
-            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id, error=e,
         )
+        hint = "Check OPENAI_API_KEY/OPENAI_API_BASE and network connectivity."
+        if may_have_been_charged(e):
+            hint = ("The provider had the request and did not answer, so the amount reserved for it counts "
+                    "as spent. PROVIDER_TIMEOUT_SECONDS sets how long the gateway waits.")
         raise HTTPException(
             status_code=502,
             detail={
@@ -2574,7 +2661,7 @@ async def chat_completions_proxy(
                     "code": "PROVIDER_UNREACHABLE",
                     "message": f"Failed to reach {provider_name} endpoint.",
                     "provider": provider_name,
-                    "hint": "Check OPENAI_API_KEY/OPENAI_API_BASE and network connectivity."
+                    "hint": hint
                 }
             }
         )
@@ -2584,7 +2671,7 @@ async def chat_completions_proxy(
         await record_failed_request(
             key_data=key_data, model=model, provider=provider_name, subscription_id=subscription_id,
             reserved_amount=reservation_amount, privacy_mode=privacy_mode, prompt_text=prompt_snapshot,
-            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id,
+            request_start_ms=request_start_ms, agent_id=agent_id, session_id=session_id, error=e,
         )
         raise HTTPException(
             status_code=500,

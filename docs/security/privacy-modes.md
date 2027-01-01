@@ -32,7 +32,7 @@ A recipient's e-mail address is masked in the log ("p***@example.com": the first
 - Retention is policy-driven; no fixed retention term or SLA is promised (best-effort).
 
 ## Configuration
-- Set `privacy_mode` via privacy endpoints (`/v1/privacy`) or UI settings.
+- Set `privacy_mode` via privacy endpoints (`/v1/privacy`) or UI settings, signed in as an owner or admin. An API key cannot change it.
 - `debug_full` text capture is gated by env `OXY_DEBUG_FULL_LOGS`; leave it off in production.
 - Choose the mode per organization according to data sensitivity.
 - Combine with DLP checks and access controls for sensitive environments.

@@ -19,6 +19,7 @@ stderr. A plant whose bug is meant to stop a proof at one step says so, with
                 Redis each cycle and a missing counter reads as zero
   budget_size   the reservation ignores the request's size and its output limit
   dlp           the DLP scan reports nothing
+  dlp_body      the DLP scan reads a message's text alone, as up to 1.1.12
   dlp_email     the email pattern is the unbounded one again (quadratic on '%' * n)
   dlp_jwt       the JWT pattern may start inside a base64url run again ('eyJ' * n)
   dlp_stream_tool  the arguments of a streamed tool call are not scanned
@@ -216,8 +217,14 @@ PLANTS = {
     "dlp": {
         "proof": "dlp", "run": "dlp",
         "edits": [("routes/proxy.py",
-                   "    dlp_result = scan_for_secrets(messages)\n",
+                   "    dlp_result = scan_request_for_secrets(messages, body_dict)\n",
                    "    dlp_result = {\"threat_detected\": False, \"threat_type\": \"none\", \"threat_count\": 0, \"details\": []}  # PLANTED VIOLATION\n")],
+    },
+    "dlp_body": {
+        "proof": "dlp", "run": "dlp",
+        "edits": [("routes/proxy.py",
+                   "    dlp_result = scan_request_for_secrets(messages, body_dict)\n",
+                   "    dlp_result = scan_for_secrets(messages)  # PLANTED VIOLATION: only a message's text is read\n")],
     },
     "dlp_stream_tool": {
         "proof": "dlp", "run": "dlp",
@@ -231,7 +238,7 @@ PLANTS = {
                    '    model = cleaned or "unknown"\n',
                    '    model = model  # PLANTED VIOLATION: the name is used as the caller wrote it\n'),
                   ("core/costs.py",
-                   '        "model": clean_name(model) or "unknown",\n',
+                   '        "model": model_for_row(model),\n',
                    '        "model": model,  # PLANTED VIOLATION\n')],
     },
     "dlp_email": {
@@ -249,8 +256,11 @@ PLANTS = {
     "kill": {
         "proof": "kill", "run": "kill",
         "edits": [("routes/proxy.py",
-                   "        terminated = bool(row.get(\"terminated\"))\n        if not terminated:\n",
-                   "        terminated = False  # PLANTED VIOLATION: the kill state is ignored\n        if False:\n")],
+                   "        terminated = bool(row.get(\"terminated\"))\n",
+                   "        terminated = False  # PLANTED VIOLATION: the kill state is ignored\n"),
+                  ("routes/proxy.py",
+                   "        if not terminated and not finished:\n            try:\n                terminated = await is_session_terminated(session_id)\n",
+                   "        if False:\n            try:\n                terminated = await is_session_terminated(session_id)\n")],
     },
     "kill_record": {
         "proof": "kill", "run": "kill",
@@ -266,6 +276,36 @@ PLANTS = {
         "edits": [("routes/proxy.py",
                    "    except ProviderNotConfigured:\n        if provider_name in LOCAL_PROVIDERS:\n",
                    "    except ProviderNotConfigured:\n        if False:  # PLANTED VIOLATION: a local model needs a provider key again\n")],
+    },
+    "spare_key": {
+        "proof": "keyrights", "run": "keyrights",
+        "edits": [("routes/api_keys_v1.py",
+                   "person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)\n",
+                   "from dependencies import build_api_key_dependency\nperson_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)  # PLANTED VIOLATION: a key makes keys again\n")],
+    },
+    "pause_lift": {
+        "proof": "keyrights", "run": "keyrights",
+        "edits": [("routes/guardrails.py",
+                   "person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)\n",
+                   "person_dependency = api_key_dependency  # PLANTED VIOLATION: a key lifts the pause again\n")],
+    },
+    "developer_key": {
+        "proof": "keyrights", "run": "keyrights",
+        "edits": [("routes/api_keys_v1.py",
+                   "    key_data: CacheData = Depends(person_dependency),\n):\n    await require_org_admin(key_data)\n",
+                   "    key_data: CacheData = Depends(person_dependency),\n):\n    pass  # PLANTED VIOLATION: any member issues a key\n")],
+    },
+    "shared_key": {
+        "proof": "sharedkeys", "run": "sharedkeys",
+        "edits": [("routes/proxy.py",
+                   "    if env_fallback_key and not may_use_shared_keys(organization_id):\n",
+                   "    if False:  # PLANTED VIOLATION: the operator's key serves every organization\n")],
+    },
+    "timeout_refund": {
+        "proof": "providererrors", "run": "providererrors",
+        "edits": [("core/provider_failure.py",
+                   "    if error is None:  # refused before any provider was asked\n",
+                   "    if True:  # PLANTED VIOLATION: every failure gives the reservation back\n")],
     },
     "provider_error_row": {
         "proof": "providererrors", "run": "providererrors",

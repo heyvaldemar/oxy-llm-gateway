@@ -9,12 +9,16 @@ from pydantic import BaseModel
 
 from core import resources
 from core.control import cache_org_status
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, require_org_admin
-from core.audit import log_admin_event
+from dependencies import (
+    CacheData, build_api_key_dependency, build_person_dependency, get_user_and_key_from_api_key, require_org_admin,
+)
+from core.audit import actor_type, log_admin_event
 
 router = APIRouter(prefix="/v1", tags=["guardrails"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
+# Read with the dashboard's session or an Oxy API key; changed by a signed-in person, or an agent
+# whose key pauses could lift the pause as well.
 api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 
 class GuardrailsUpdate(BaseModel):
@@ -49,7 +53,7 @@ async def get_guardrails(
 @router.post("/guardrails")
 async def update_guardrails(
     payload: GuardrailsUpdate,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
@@ -93,7 +97,7 @@ async def update_guardrails(
             organization_id=org_id,
             event_type="guardrails.updated",
             actor_id=key_data.get("user_id"),
-            actor_type="api_key",
+            actor_type=actor_type(key_data),
             metadata={
                 "paused": {"old": current.get("paused"), "new": new_state.get("paused")},
                 "auto_suspend_on_cost_spikes": {

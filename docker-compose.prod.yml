@@ -89,21 +89,25 @@ services:
       - PYTHONUNBUFFERED=1
       - ENVIRONMENT=production
       - LOG_LEVEL=INFO
+      # Who may use the provider keys of packages/engine/.env: organization ids, `all`, or empty
+      # for nobody (DEPLOY.md). Required in the root .env, so that it is a choice.
+      - OXY_SHARED_PROVIDER_KEYS=${OXY_SHARED_PROVIDER_KEYS?set it in .env next to docker-compose.prod.yml, see DEPLOY.md}
     depends_on:
       redis:
         condition: service_healthy
     command: >
-      uvicorn main:app 
-      --host 0.0.0.0 
-      --port 8000 
+      uvicorn main:app
+      --host 0.0.0.0
+      --port 8000
       --workers 4
       --no-access-log
       --proxy-headers
       --forwarded-allow-ips='*'
     deploy:
       resources:
+        # No CPU limit: Docker refuses a container whose limit is above the server's CPUs, and
+        # DEPLOY.md's servers have two. The four workers bound it.
         limits:
-          cpus: '4.0'
           memory: 4G
         reservations:
           cpus: '1.0'

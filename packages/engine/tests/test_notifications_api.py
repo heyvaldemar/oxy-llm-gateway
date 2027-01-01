@@ -1,9 +1,12 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests._roles import RoleAwareClient
 
 from routes.notifications_v1 import router as notif_router, ALLOWED_EVENTS
+
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
 
 
 def build_app(settings=None, webhooks=None):

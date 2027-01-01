@@ -6,12 +6,16 @@ from pydantic import BaseModel, Field, field_validator
 
 from core import resources, SUPABASE_URL, log
 from core.addons import require_add_on
-from core.audit import log_admin_event
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin
+from core.audit import actor_type, log_admin_event
+from dependencies import (
+    CacheData, build_api_key_dependency, build_person_dependency, get_user_and_key_from_api_key,
+    get_supabase_headers, require_org_admin,
+)
 
 router = APIRouter(prefix="/v1/org", tags=["org"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
+# Read with the dashboard's session or an Oxy API key; changed by a signed-in person.
 api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 SLUG_REGEX = re.compile(r"^[a-z0-9-]+$")
 
 
@@ -108,7 +112,7 @@ async def get_org(key_data: CacheData = Depends(api_key_dependency)):
 @router.post("")
 async def update_org(
     body: OrgUpdateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
@@ -147,7 +151,7 @@ async def update_org(
                 organization_id=org_id,
                 event_type="org.updated",
                 actor_id=user_id,
-                actor_type="api_key",
+                actor_type=actor_type(key_data),
                 metadata={"old": current, "new": {k: updated.get(k) for k in updates.keys()}},
             )
         except Exception:

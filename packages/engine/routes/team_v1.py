@@ -7,12 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from core import resources, SUPABASE_URL, log
-from core.audit import log_admin_event
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin
+from core.audit import actor_type, log_admin_event
+from dependencies import (
+    CacheData, build_person_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin,
+)
 
 router = APIRouter(prefix="/v1/team", tags=["team"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
-api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+# For a signed-in person, reading too: the list holds people's addresses.
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 ALLOWED_ROLES = {"developer", "viewer"}  # the values team_invites.role accepts for an invite
 
@@ -102,7 +104,7 @@ async def _fetch_invites(org_id: str) -> List[Dict[str, Any]]:
 
 
 @router.get("")
-async def get_team(key_data: CacheData = Depends(api_key_dependency)):
+async def get_team(key_data: CacheData = Depends(person_dependency)):
     org_id = key_data["organization_id"]
     members, invites = await _fetch_members(org_id), await _fetch_invites(org_id)
     return {"members": members, "invites": invites}
@@ -111,7 +113,7 @@ async def get_team(key_data: CacheData = Depends(api_key_dependency)):
 @router.post("/invites")
 async def create_invite(
     body: InviteCreateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
@@ -156,7 +158,7 @@ async def create_invite(
             organization_id=org_id,
             event_type="team.invite.created",
             actor_id=user_id,
-            actor_type="api_key",
+            actor_type=actor_type(key_data),
             metadata={"invite_id": invite.get("id"), "email": body.email, "role": body.role},
         )
     except Exception:
@@ -165,7 +167,7 @@ async def create_invite(
 
 
 @router.delete("/invites/{invite_id}")
-async def revoke_invite(invite_id: str, key_data: CacheData = Depends(api_key_dependency)):
+async def revoke_invite(invite_id: str, key_data: CacheData = Depends(person_dependency)):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
     res = await resources.http_client.patch(
@@ -185,7 +187,7 @@ async def revoke_invite(invite_id: str, key_data: CacheData = Depends(api_key_de
             organization_id=org_id,
             event_type="team.invite.revoked",
             actor_id=key_data.get("user_id"),
-            actor_type="api_key",
+            actor_type=actor_type(key_data),
             metadata={"invite_id": invite_id, "email": invite.get("email")},
         )
     except Exception:

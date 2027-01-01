@@ -1,7 +1,10 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from routes.prompts_v1 import router as prompts_router
+
+pytestmark = pytest.mark.usefixtures("keys_may_manage")
 
 
 def build_app(prompt_rows, members):

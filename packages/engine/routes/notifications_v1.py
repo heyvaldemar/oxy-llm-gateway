@@ -5,12 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from core import resources, SUPABASE_URL, log
-from core.audit import log_admin_event
-from dependencies import CacheData, build_api_key_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin
+from core.audit import actor_type, log_admin_event
+from dependencies import (
+    CacheData, build_person_dependency, get_user_and_key_from_api_key, get_supabase_headers, require_org_admin,
+)
 
 router = APIRouter(prefix="/v1", tags=["notifications"])
-# The dashboard calls these routes with its session; scripts with an Oxy API key.
-api_key_dependency = build_api_key_dependency(lambda: get_user_and_key_from_api_key, allow_session=True)
+# For a signed-in person, reading too: the settings hold the addresses that alerts are posted to.
+person_dependency = build_person_dependency(lambda: get_user_and_key_from_api_key)
 
 ALLOWED_EVENTS = {"budget.threshold_crossed", "anomaly.raised", "request.created"}
 SLACK_PREFIX = "https://hooks.slack.com/"
@@ -127,7 +129,7 @@ async def _fetch_settings(org_id: str) -> Dict[str, Any]:
 
 
 @router.get("/notifications/settings")
-async def get_notification_settings(key_data: CacheData = Depends(api_key_dependency)):
+async def get_notification_settings(key_data: CacheData = Depends(person_dependency)):
     org_id = key_data["organization_id"]
     return await _fetch_settings(org_id)
 
@@ -135,7 +137,7 @@ async def get_notification_settings(key_data: CacheData = Depends(api_key_depend
 @router.post("/notifications/settings")
 async def update_notification_settings(
     body: NotificationSettingsRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
@@ -187,7 +189,7 @@ async def update_notification_settings(
             organization_id=org_id,
             event_type="notifications.settings.updated",
             actor_id=key_data.get("user_id"),
-            actor_type="api_key",
+            actor_type=actor_type(key_data),
             metadata={"old": _sanitize_for_audit(current), "new": _sanitize_for_audit(updated)},
         )
     except Exception:
@@ -196,7 +198,7 @@ async def update_notification_settings(
 
 
 @router.get("/webhooks")
-async def list_webhooks(key_data: CacheData = Depends(api_key_dependency)):
+async def list_webhooks(key_data: CacheData = Depends(person_dependency)):
     org_id = key_data["organization_id"]
     res = await resources.http_client.get(
         f"{SUPABASE_URL}/rest/v1/webhooks",
@@ -215,7 +217,7 @@ async def list_webhooks(key_data: CacheData = Depends(api_key_dependency)):
 @router.post("/webhooks")
 async def create_webhook(
     body: WebhookCreateRequest,
-    key_data: CacheData = Depends(api_key_dependency),
+    key_data: CacheData = Depends(person_dependency),
 ):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
@@ -240,7 +242,7 @@ async def create_webhook(
             organization_id=org_id,
             event_type="webhook.created",
             actor_id=user_id,
-            actor_type="api_key",
+            actor_type=actor_type(key_data),
             metadata={"webhook_id": webhook.get("id"), "url": body.url, "event_types": body.event_types},
         )
     except Exception:
@@ -250,7 +252,7 @@ async def create_webhook(
 
 
 @router.delete("/webhooks/{webhook_id}")
-async def delete_webhook(webhook_id: str, key_data: CacheData = Depends(api_key_dependency)):
+async def delete_webhook(webhook_id: str, key_data: CacheData = Depends(person_dependency)):
     await require_org_admin(key_data)
     org_id = key_data["organization_id"]
     res = await resources.http_client.patch(
@@ -267,7 +269,7 @@ async def delete_webhook(webhook_id: str, key_data: CacheData = Depends(api_key_
             organization_id=org_id,
             event_type="webhook.deleted",
             actor_id=key_data.get("user_id"),
-            actor_type="api_key",
+            actor_type=actor_type(key_data),
             metadata={"webhook_id": webhook_id},
         )
     except Exception:

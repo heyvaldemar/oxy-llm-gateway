@@ -45,7 +45,7 @@ from typing import Dict, List, Optional, Any, AsyncGenerator
 from decimal import Decimal
 import httpx
 
-from .base import LLMProvider, ProviderHTTPError
+from .base import LLMProvider, ProviderHTTPError, answer_timeout
 from security_utils import log_error_safe
 from .pricing import PricingEngine, calculate_google_cost
 
@@ -497,7 +497,7 @@ class GoogleProvider(LLMProvider):
                 url,
                 json=payload,
                 headers=self._headers(),
-                timeout=60.0  # 60 seconds for non-streaming
+                timeout=answer_timeout()
             )
             response.raise_for_status()
             result = response.json()

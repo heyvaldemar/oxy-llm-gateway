@@ -2,7 +2,6 @@
 """Markdown summary of proofs/results.json and proofs/plants.json (for the CI job summary)."""
 
 import json
-from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -32,8 +31,10 @@ def rows(r, plants):
     if "dlp" in r:
         d = r["dlp"]
         h = d.get("hostile_prompt") or {}
-        rows.append(("dlp", "DLP", "%s secret types sent, %s reached the provider; a %s-character prompt built for the patterns' worst case answered in %s s; %s of %s streamed tool calls flagged; %s of %s requests with a bad model name left their row"
-                     % (d.get("secret_types"), d.get("reached_provider"), h.get("chars"), h.get("seconds"),
+        f = d.get("forms") or {}
+        rows.append(("dlp", "DLP", "%s secret types sent, %s reached the provider; a secret in %s places of a request through %s adapters, %s of those requests reached a provider; a %s-character prompt built for the patterns' worst case answered in %s s; %s of %s streamed tool calls flagged; %s of %s requests with a bad model name left their row"
+                     % (d.get("secret_types"), d.get("reached_provider"), f.get("forms"), len(f.get("adapters") or {}),
+                        len(f.get("secret_requests_that_reached_a_provider") or []), h.get("chars"), h.get("seconds"),
                         (d.get("streamed_tool_calls") or {}).get("flagged"), (d.get("streamed_tool_calls") or {}).get("requests"),
                         (d.get("model_names") or {}).get("rows"), (d.get("model_names") or {}).get("requests")), d["ok"]))
     if "kill" in r:
@@ -53,9 +54,10 @@ def rows(r, plants):
                         k.get("with_another_key")), k["ok"]))
     if "providererrors" in r:
         e = r["providererrors"]
-        rows.append(("providererrors", "Provider errors", "%s requests the provider answered with HTTP 500, with a dropped connection or with silence: %s audit rows with status error, the project's spend counter %s (it kept $%s of reservations); the budget then bought %s of %s requests"
-                     % (e.get("failed_requests"), e.get("audit_rows_error"), "back where it was" if Decimal(e.get("kept_reservations_usd") or "1") == 0 else "moved",
-                        e.get("kept_reservations_usd"), e.get("served_after"), e.get("affordable")), e["ok"]))
+        rows.append(("providererrors", "Provider errors", "%s requests the provider answered with HTTP 500, with a dropped connection or with silence: %s audit rows with status error; the %s that got no answer stay charged at their reservations ($%s, %s rows marked `no_answer`); the budget then bought %s of %s requests"
+                     % (e.get("failed_requests"), e.get("audit_rows_error"), e.get("unanswered_requests"),
+                        e.get("kept_reservations_usd"), e.get("rows_marked_no_answer"), e.get("served_after"),
+                        e.get("affordable")), e["ok"]))
     if "mcp" in r:
         m = r["mcp"]
         refused = m.get("refused") or {}
@@ -105,6 +107,17 @@ def rows(r, plants):
         v = r["revoke"]
         rows.append(("revoke", "Revocation", "%s requests with a cached key after revoking it: %s refused, %s reached the provider"
                      % (v.get("requests_after_revoke"), v.get("refused_401"), v.get("reached_provider_after_revoke")), v["ok"]))
+    if "keyrights" in r:
+        k = r["keyrights"]
+        rows.append(("keyrights", "What a key may do", "with the organization paused, an API key and a developer's account each asked for a new key twice and to lift the pause: %s keys before, %s after; %s requests made while paused, %s reached the provider"
+                     % (k.get("keys_before"), k.get("keys_after"), len(k.get("requests_while_paused") or []),
+                        k.get("reached_provider_while_paused")), k["ok"]))
+    if "sharedkeys" in r:
+        s = r["sharedkeys"]
+        rows.append(("sharedkeys", "The operator's provider key", "%s requests of an organization the operator did not name, with no key of its own: %s refused, %s reached the provider; the named organization was served (HTTP %s)"
+                     % (len(s.get("other_organization_statuses") or []),
+                        sum(1 for x in s.get("other_organization_statuses") or [] if x == 400),
+                        s.get("reached_provider_from_the_other"), s.get("named_organization_status")), s["ok"]))
     if "failclosed" in r:
         f = r["failclosed"]
         rows.append(("failclosed", "Fail closed", "Redis paused: %s budgeted and %s killed-session requests, %s and %s reached the provider"

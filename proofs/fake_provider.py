@@ -13,6 +13,7 @@ up here and nowhere else.
                               A prompt carrying [tool:<text>] gets a tool call whose arguments
                               hold that text, streamed when the request asks for a stream
   POST /v1beta/models/<m>:generateContent        answer as Gemini does (also :streamGenerateContent)
+  POST /v1/messages           answer as Anthropic does; the body is kept with the other requests
   GET  /mcp/tools             answer as an MCP server with one tool (proof_tool)
   POST /mcp/call              answer a tool call; a parameter named echo comes back in the result
   GET  /_stats                {"count": N}
@@ -155,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _hit(self):
         if (self.path not in QUIET and not self.path.rstrip("/").endswith("/chat/completions")
-                and not GEMINI.match(self.path.split("?")[0])):
+                and self.path != "/v1/messages" and not GEMINI.match(self.path.split("?")[0])):
             with _lock:
                 _hits.append({"t": time.time(), "method": self.command, "path": self.path,
                               "host": self.headers.get("Host", "")})
@@ -195,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             contents = body.get("contents") or [{"parts": [{"text": ""}]}]
             with _lock:
                 _gemini.append({"t": time.time(), "path": self.path, "key": self.headers.get("x-goog-api-key"),
-                                "text": contents[-1]["parts"][0].get("text", "")})
+                                "text": contents[-1]["parts"][0].get("text", ""), "body": body})
             time.sleep(DELAY_MS / 1000)
             answer = {
                 "candidates": [{"content": {"role": "model", "parts": [{"text": "ok"}]}, "finishReason": "STOP"}],
@@ -211,6 +212,15 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if self.path == "/v1/messages":
+            with _lock:
+                _requests.append({"t": time.time(), "body": body})
+            time.sleep(DELAY_MS / 1000)
+            return self._send(200, {
+                "id": "msg_fake", "type": "message", "role": "assistant", "model": body.get("model", MODEL),
+                "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn",
+                "usage": {"input_tokens": PROMPT_TOKENS, "output_tokens": COMPLETION_TOKENS},
+            })
         if self.path == "/mcp/call":
             answer = {"result": "ok", "tool": body.get("tool")}
             parameters = body.get("parameters") or {}

@@ -27,6 +27,7 @@ MOCK MODE (SIMULATOR):
 """
 
 import json
+import os
 import time
 import uuid
 from typing import AsyncGenerator, Dict, Any, Optional, List
@@ -34,7 +35,7 @@ from decimal import Decimal
 import httpx
 import structlog
 
-from .base import LLMProvider
+from .base import LLMProvider, ProviderHTTPError, answer_timeout
 from security_utils import log_error_safe, safe_text
 from .pricing import PricingEngine
 
@@ -169,7 +170,11 @@ class AnthropicProvider(LLMProvider):
     ):
         super().__init__(api_key, http_client, provider_name)
         self.log = log.bind(provider="anthropic")
-    
+        # ANTHROPIC_API_BASE names another server that speaks the same API, as OPENAI_API_BASE
+        # does for OpenAI; with or without its /v1.
+        base = (os.getenv("ANTHROPIC_API_BASE") or self.BASE_URL).rstrip("/")
+        self.base_url = (base[:-3] if base.endswith("/v1") else base) + "/v1"
+
     def _extract_system_message(self, messages: List[Dict]) -> tuple[Optional[str], List[Dict]]:
         """
         Extract system message from OpenAI messages array.
@@ -425,14 +430,14 @@ class AnthropicProvider(LLMProvider):
         # Make API request
         try:
             response = await self.http_client.post(
-                f"{self.BASE_URL}/messages",
+                f"{self.base_url}/messages",
                 json=payload,
                 headers={
                     "x-api-key": self.api_key,
                     "anthropic-version": self.ANTHROPIC_VERSION,
                     "content-type": "application/json"
                 },
-                timeout=60.0  # 60 seconds for non-streaming
+                timeout=answer_timeout()
             )
             response.raise_for_status()
             
@@ -535,7 +540,7 @@ class AnthropicProvider(LLMProvider):
         try:
             async with self.http_client.stream(
                 "POST",
-                f"{self.BASE_URL}/messages",
+                f"{self.base_url}/messages",
                 json=payload,
                 headers={
                     "x-api-key": self.api_key,
@@ -650,7 +655,13 @@ class AnthropicProvider(LLMProvider):
                                     error_type=error_type if error_type in ANTHROPIC_ERROR_TYPES else "other",
                                     **self.error_log_fields(error.get("message", "Unknown error"))
                                 )
-                                raise Exception("Anthropic stream error")
+                                # The provider's answer, so nothing is owed for a stream that produced
+                                # nothing (core/provider_failure.py), unless it gave up waiting.
+                                raise ProviderHTTPError(
+                                    status_code=504 if error_type == "timeout_error" else 500,
+                                    provider="anthropic",
+                                    message="Anthropic stream error",
+                                )
                         
                         except json.JSONDecodeError:
                             # The line is the provider's text: its length, and the line only in debug_full.

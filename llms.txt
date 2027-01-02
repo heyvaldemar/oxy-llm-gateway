@@ -1,0 +1,40 @@
+# Oxy
+
+> Oxy is an open-source, self-hosted LLM gateway for AI agents: a check for secrets in prompts, a budget limit per project, a kill switch and an audit log.
+
+Oxy runs on your own servers, between your AI agents and the model provider: OpenAI, Anthropic, Gemini, or any OpenAI-compatible endpoint. It refuses a request when the prompt holds a secret (451), the budget is spent (402), or you have stopped the session (410); the number is the HTTP status of that refusal. Agents call it through the OpenAI API and change two things: the base URL and the key. An agent that names its session in the request can be stopped with the kill switch. This kind of software is also called an AI gateway or an LLM proxy. It is under the Apache License 2.0. The page at https://oxy.dev/ shows recordings of release 1.1.13, not a live system.
+
+Two people build and maintain it, with an equal share: [Vladimir Mikhalev](https://heyvaldemar.com/vladimir-mikhalev/) and [Tatiana Mikhaleva](https://devops.pink/tatiana-mikhaleva/).
+
+## Start
+
+These commands start release 1.1.13 on a machine that has git and Docker with Compose. No cloud account is needed.
+
+```
+git clone https://github.com/heyvaldemar/oxy-llm-gateway.git
+cd oxy-llm-gateway
+git checkout -q v1.1.13
+docker compose up -d --build --wait
+```
+
+- [Quickstart](https://github.com/heyvaldemar/oxy-llm-gateway#quickstart): when the stack is up, sign in to the dashboard, add the provider's key, create an Oxy key, and send the first request with the Oxy key
+- [The lab](https://github.com/heyvaldemar/oxy-llm-gateway/tree/main/docs/workshop): each refusal, step by step, without a model provider's key
+- [Open in GitHub Codespaces](https://codespaces.new/heyvaldemar/oxy-llm-gateway?quickstart=1): the whole stack, with a stand-in for the model provider
+- [Release 1.1.13](https://github.com/heyvaldemar/oxy-llm-gateway/releases/tag/v1.1.13)
+
+## Evidence
+
+- [Proofs](https://oxy.dev/#proofs): what the tests measured on their last run, with a link to that run
+- [status.json](https://oxy.dev/status.json): the numbers of that run
+- [The recorded cases](https://oxy.dev/#record): three refused requests, each with its answer and its audit row
+
+## Limits
+
+- [Scope and honest limitations](https://github.com/heyvaldemar/oxy-llm-gateway#scope-and-honest-limitations): Oxy is a reference implementation, not a managed or certified service, and there is no service level agreement. The check for secrets matches patterns and is a heuristic, not a guarantee. A stop is for a session, not for the API key. With the default settings Oxy keeps the whole answer to some requests in a response cache for a limited time. A budget is a limit on a project's total spend, and nothing resets it. A request that costs more than Oxy reserved for it can take a project past its budget, and the next one is refused.
+
+## Source
+
+- [Repository](https://github.com/heyvaldemar/oxy-llm-gateway)
+- [Documentation](https://github.com/heyvaldemar/oxy-llm-gateway/tree/main/docs)
+- [Security policy](https://github.com/heyvaldemar/oxy-llm-gateway/blob/main/SECURITY.md)
+- [Licence](https://github.com/heyvaldemar/oxy-llm-gateway/blob/main/LICENSE): Apache License 2.0

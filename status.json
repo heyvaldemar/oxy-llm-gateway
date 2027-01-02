@@ -1,0 +1,230 @@
+{
+  "repository": "heyvaldemar/oxy-llm-gateway",
+  "workflow": "ci.yml",
+  "written_at": "2027-01-02T15:02:37Z",
+  "window_days": 30,
+  "days_with_runs": 30,
+  "green_days": 28,
+  "streak_days": 2,
+  "runs": 78,
+  "runs_passed": 74,
+  "latest": {
+    "conclusion": "success",
+    "at": "2027-01-02T14:23:40Z",
+    "url": "https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/53310080768",
+    "commit": "6fff7e5",
+    "checks_passed": 21,
+    "checks_failed": 0,
+    "checks": [
+      {
+        "state": "PASS",
+        "name": "Budget: 541 requests, 100 at a time, budget $0.05: provider served 42 (the budget buys 42), overspend $0; after the worker's sync cycles 0 of 20 served, after Redis lost the counter 0 of 20; on a $0.01 budget a request for 1000000 output tokens answered 402 and a 300000-character prompt 402"
+      },
+      {
+        "state": "PASS",
+        "name": "DLP: 11 secret types sent, 0 reached the provider; a secret in 21 places of a request through 4 adapters, 0 of those requests reached a provider; a 400018-character prompt built for the patterns' worst case answered in 0.23 s; 1 of 2 streamed tool calls flagged; 7 of 7 requests with a bad model name left their row"
+      },
+      {
+        "state": "PASS",
+        "name": "Kill switch: 208 requests after the kill, 0 reached the provider; first blocked response 104 ms after the call"
+      },
+      {
+        "state": "PASS",
+        "name": "Local model: 12 requests for vllm/proof-model, budget $0.02: the server served 3 (the budget buys 3), overspend $0; 11 secret types sent, 0 reached the server; 5 requests after the kill, 0 reached it"
+      },
+      {
+        "state": "PASS",
+        "name": "Provider keys: 2 organizations, each with a Google key of its own, sent 80 Gemini requests alternating, 40 at a time: 0 left with the other organization's key, 0 with any other"
+      },
+      {
+        "state": "PASS",
+        "name": "Provider errors: 9 requests the provider answered with HTTP 500, with a dropped connection or with silence: 9 audit rows with status error; the 6 that got no answer stay charged at their reservations ($0.007128, 6 rows marked `no_answer`); the budget then bought 35 of 35 requests"
+      },
+      {
+        "state": "PASS",
+        "name": "MCP servers: 4 addresses inside the stack refused at registration (4 answered 400), a stored one refused at the call (HTTP 502); 0 requests reached inside; the operator's named server registered and called (HTTP 200, 200)"
+      },
+      {
+        "state": "PASS",
+        "name": "MCP tool access: 13 calls that must not run a tool: 13 answered as expected, 0 reached one; 11 calls that must run: 11 ran"
+      },
+      {
+        "state": "PASS",
+        "name": "Tool approval: 15 calls that must not run a tool that needs approval: 0 reached it; 2 that must: 2 ran; 12 attempts to decide, 12 answered as expected; ten identical calls at once after one approval: 1 reached the tool; 3 calls that ran, 3 of them name who approved"
+      },
+      {
+        "state": "PASS",
+        "name": "Tool answers: 57 answers of an MCP tool carrying 13 secret types, as JSON of every shape: 0 came back with the secret, 0 calls failed, 57 rows in the tool call log"
+      },
+      {
+        "state": "PASS",
+        "name": "Tool call log: a canary sent through a model's tool call and through served, approved and refused MCP calls under 3 privacy settings: 15 rows written, 0 hold an argument or a result, 0 hold the canary; 3 approval requests keep the arguments, for the person who decides"
+      },
+      {
+        "state": "PASS",
+        "name": "Response cache and privacy mode: a temperature-0 request sent twice: 1 provider call in metadata_only; 2 calls for the same two after the switch to zero_prompt_logging, with 0 new cache entries; the documented delete line left 0 entries and 0 files naming the cache"
+      },
+      {
+        "state": "PASS",
+        "name": "Tenancy: 25 requests with another tenant's agent and session ids: 25 refused, 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "Revocation: 10 requests with a cached key after revoking it: 10 refused, 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "What a key may do: with the organization paused, an API key and a developer's account each asked for a new key twice and to lift the pause: 1 keys before, 1 after; 3 requests made while paused, 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "The operator's provider key: 5 requests of an organization the operator did not name, with no key of its own: 5 refused, 0 reached the provider; the named organization was served (HTTP 200)"
+      },
+      {
+        "state": "PASS",
+        "name": "Fail closed: Redis paused: 4 budgeted and 4 killed-session requests, 0 and 0 reached the provider"
+      },
+      {
+        "state": "PASS",
+        "name": "Surface: 30 database functions probed with the browser's keys, 0 callable; 4 functions made after the schema ran, 0 callable; 41 tables, 0 without RLS; 0 policies open to the browser roles"
+      },
+      {
+        "state": "PASS",
+        "name": "Keys at rest: 34 tenant keys checked against every name and value of 146 Redis keys: 0 found; the vault stored one secret twice as 2 different ciphertexts, a changed byte refused"
+      },
+      {
+        "state": "PASS",
+        "name": "Audit: 1327 requests sent (5 refused by the burst limit; at 60 a minute the 60th of one key answered 200 and 5 after it were refused, each with its row; 2 streams cut short, each with its row), 1327 request_logs rows; a dashboard revoke kept 4 of the key's 4 rows"
+      },
+      {
+        "state": "PASS",
+        "name": "every proof shown its planted violation (proofs/plant_violations.py): 69 plants: 69 caught, 0 missed"
+      }
+    ],
+    "measured": [
+      "budget overspend: $0 (541 requests, 100 at a time, $0.05 budget)",
+      "secrets past DLP: 0 of 11",
+      "requests past the kill switch: 0 of 208 (first refusal 104 ms after the kill)",
+      "requests audited: 1327 of 1327"
+    ]
+  },
+  "proofs": {
+    "run_id": 53310080768,
+    "run_url": "https://github.com/heyvaldemar/oxy-llm-gateway/actions/runs/53310080768",
+    "at": "2027-01-02T14:23:40Z",
+    "commit": "6fff7e5",
+    "all_hold": true,
+    "budget": {
+      "holds": true,
+      "requests": 541,
+      "concurrent": 100,
+      "budget_usd": "0.05",
+      "served_by_provider": 42,
+      "max_affordable": 42,
+      "overspend_usd": "0",
+      "served_after_sync_cycles": 0,
+      "served_after_counter_lost": 0
+    },
+    "dlp": {
+      "holds": true,
+      "secret_types": 11,
+      "reached_provider": 0,
+      "secret_type_names": [
+        "openai_key",
+        "openai_project_key",
+        "anthropic_key",
+        "aws_key",
+        "stripe_live_key",
+        "jwt",
+        "private_key",
+        "credit_card",
+        "github_token",
+        "slack_token",
+        "google_api_key"
+      ],
+      "hostile_prompt_chars": 400018,
+      "hostile_prompt_seconds": 0.23
+    },
+    "kill": {
+      "holds": true,
+      "requests_after_kill": 208,
+      "reached_provider_after_kill": 0,
+      "first_blocked_response_ms": 104,
+      "foreign_tenant_kill_status": 404
+    },
+    "tenancy": {
+      "holds": true,
+      "foreign_requests": 25,
+      "refused": 25,
+      "reached_provider": 0
+    },
+    "revoke": {
+      "holds": true,
+      "requests_after_revoke": 10,
+      "refused": 10,
+      "reached_provider": 0
+    },
+    "failclosed": {
+      "holds": true,
+      "redis_paused_seconds": 8.2,
+      "guarded_requests": 8,
+      "reached_provider": 0
+    },
+    "surface": {
+      "holds": true,
+      "functions_probed": 30,
+      "callable_by_browser_roles": 0,
+      "tables": 41,
+      "tables_without_rls": 0,
+      "policies_open_to_browser_roles": 0
+    },
+    "keys": {
+      "holds": true,
+      "tenant_keys_checked": 34,
+      "found_in_redis": 0,
+      "vault_distinct_ciphertexts": 2,
+      "vault_changed_byte_refused": true
+    },
+    "providerkeys": {
+      "holds": true,
+      "organizations": 2,
+      "requests": 80,
+      "concurrent": 40,
+      "with_own_key": 80,
+      "with_the_other_organizations_key": 0
+    },
+    "providererrors": {
+      "holds": true,
+      "failed_requests": 9,
+      "audit_rows_error": 9,
+      "kept_reservations_usd": "0.007128",
+      "served_after": 35,
+      "affordable": 35
+    },
+    "mcp": {
+      "holds": true,
+      "inside_addresses_refused": 4,
+      "reached_inside": 0,
+      "stored_url_call_status": 502,
+      "allowed_server_call_status": 200
+    },
+    "mcpaccess": {
+      "holds": true,
+      "calls_that_must_not_run": 13,
+      "reached_tool": 0,
+      "calls_that_must_run": 11
+    },
+    "audit": {
+      "holds": true,
+      "requests_sent": 1327,
+      "request_log_rows": 1327,
+      "rate_limited_requests": 5,
+      "revoke_rows_before": 4,
+      "revoke_rows_after": 4
+    },
+    "plants": {
+      "planted": 69,
+      "caught": 69
+    }
+  }
+}

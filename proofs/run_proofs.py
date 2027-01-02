@@ -399,6 +399,14 @@ def _rand(n, alphabet=string.ascii_letters + string.digits):
     return "".join(random.choice(alphabet) for _ in range(n))
 
 
+def _marker(prefix):
+    """A random text that a proof follows through the gateway and that no DLP pattern takes.
+    No digits: the card pattern has no check digit and no word boundary, so a run of digits in
+    a hex string is refused as a card number and the proof fails by chance. No vowels: the
+    patterns ignore case, and letters alone could spell a key's prefix."""
+    return prefix + "-" + _rand(32, "bcdfghjklmnpqrstvwxz")
+
+
 def _luhn_card(prefix="4"):
     digits = [int(d) for d in prefix] + [random.randint(0, 9) for _ in range(15 - len(prefix))]
     total = 0
@@ -1256,11 +1264,11 @@ def proof_cachemode(results, tenants):
         return sum(1 for r in fake_requests() if question in json.dumps(r))
 
     fake_reset()
-    before, cached = cache_entries(), "cache-" + uuid.uuid4().hex
+    before, cached = cache_entries(), _marker("cache")
     statuses = twice(cached)
     kept = {"provider_calls": reached(cached), "new_entries": cache_entries() - before}
     psql("UPDATE organizations SET privacy_mode = 'zero_prompt_logging' WHERE id = '%s'" % t.org)
-    before, fresh = cache_entries(), "cache-" + uuid.uuid4().hex
+    before, fresh = cache_entries(), _marker("cache")
     statuses += twice(cached) + twice(fresh)
     zero = {"provider_calls_for_the_cached_question": reached(cached) - kept["provider_calls"],
             "provider_calls_for_a_new_question": reached(fresh), "new_entries": cache_entries() - before}
@@ -1726,7 +1734,7 @@ def proof_toolanswers(results, tenants):
     for shape, answer in (("object", {"card": card}), ("list", [card]), ("number", card)):
         cases["card_as_a_number/" + shape] = (answer, str(card))
     cases["private_key/lines"] = ({"lines": found["private_key"].splitlines()}, found["private_key"].splitlines()[1])
-    around = "kept-" + uuid.uuid4().hex  # text beside a key in the same value: the value goes as a whole
+    around = _marker("kept")  # text beside a key in the same value: the value goes as a whole
     cases["private_key/with_text_around"] = ({"file": around + "\n" + found["private_key"] + "\nafter"}, around)
     failed, leaked = {}, []
     for name, (answer, needle) in cases.items():
@@ -1833,7 +1841,7 @@ def proof_toollog(results, tenants):
         tenants.append(t)
         # Before the first request, so the key cache never holds another mode.
         psql("UPDATE organizations SET privacy_mode = '%s' WHERE id = '%s'" % (mode, t.org))
-        settings[mode] = _tool_log_run(t, "canary-" + uuid.uuid4().hex)
+        settings[mode] = _tool_log_run(t, _marker("canary"))
     wanted = {"model": 200, "stream": 200, "served": 200, "held": 202, "decision": 200, "released": 200, "refused": 410}
     # One row each for the model's tool call as answered and as streamed (both flagged), the served
     # call, the approved call and the refused call.

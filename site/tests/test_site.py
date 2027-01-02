@@ -352,6 +352,16 @@ class Page(unittest.TestCase):
         self.assertIn("X-Oxy-Session-Id", self.refused("killed")[1]["request"]["headers"], "the header the page names")
         self.assertIn("X-Oxy-Session-Id", call.text)
 
+    def test_only_links_to_other_sites_open_a_new_tab(self):
+        """The page stays open behind them, and a screen reader says what will happen. A link inside the page stays in its tab."""
+        self.assertEqual([n.text for n in self.root.all() if n.attrs.get("id") == "new-tab"], ["Opens in a new tab"])
+        new_tab = {"target": "_blank", "rel": "noopener", "aria-describedby": "new-tab"}
+        links = self.root.all("a")
+        outside = [a for a in links if a.attrs["href"].startswith("http") and not a.attrs["href"].startswith(build.ADDRESS)]
+        self.assertTrue(outside)
+        for a in links:
+            self.assertEqual({k: a.attrs.get(k) for k in new_tab}, new_tab if a in outside else dict.fromkeys(new_tab), a.attrs["href"])
+
     def test_no_link_opens_a_letter(self):
         """Cloudflare hides e-mail addresses in the pages of oxy.dev. It rewrites every `mailto:` link, one without an address too, and
         the script that would put the link back is not allowed to run on this page: the link would be dead."""

@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import urllib.parse
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from html.parser import HTMLParser
@@ -353,16 +352,10 @@ class Page(unittest.TestCase):
         self.assertIn("X-Oxy-Session-Id", self.refused("killed")[1]["request"]["headers"], "the header the page names")
         self.assertIn("X-Oxy-Session-Id", call.text)
 
-    def test_the_letter_to_send_on_says_what_oxy_is(self):
-        """For a reader who would not run Oxy: a letter to whoever would, addressed to nobody, with a question and the sentence of the
-        page's description. It is offered where such a reader has seen enough, under the dashboard, and at the end."""
-        links = [a for a in self.root.all("a") if a.attrs["href"].startswith("mailto:")]
-        parts = [next(s.attrs["id"] for s in self.root.all("section") if a in s.all("a")) for a in links]
-        self.assertEqual(parts, ["dashboard", "try"])
-        for link in links:
-            to, _, query = link.attrs["href"].partition("?")
-            self.assertEqual(to, "mailto:")
-            self.assertEqual(urllib.parse.parse_qs(query), {"subject": [build.FORWARD], "body": ["%s\n\n%s\n\n%s" % (build.ASKS, build.ABOUT, build.ADDRESS)]})
+    def test_no_link_opens_a_letter(self):
+        """Cloudflare hides e-mail addresses in the pages of oxy.dev. It rewrites every `mailto:` link, one without an address too, and
+        the script that would put the link back is not allowed to run on this page: the link would be dead."""
+        self.assertEqual([a.attrs["href"] for a in self.root.all("a") if a.attrs["href"].startswith("mailto:")], [])
 
     def test_the_commands_start_the_release_that_was_recorded(self):
         """main goes on after a release, so whoever copies the commands gets the code the page shows."""

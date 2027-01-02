@@ -29,7 +29,6 @@ import re
 import shutil
 import sys
 import urllib.error
-import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -52,8 +51,6 @@ TITLE = "Oxy: open-source, self-hosted LLM gateway for AI agents"
 ABOUT = ("Oxy is an open-source, self-hosted LLM gateway for AI agents: a check for secrets in prompts, a budget limit per project, "
          "a kill switch and an audit log.")
 SHARED = "A check for secrets, a budget and a kill switch for AI agents, on your own servers. Watch it refuse three recorded requests, then run it yourself."
-# the letter that the page offers to send on: its subject, and the question it opens with
-FORWARD, ASKS = "Oxy: a gateway that can tell our AI agents no", "Could we look at this for our AI agents?"
 # The proofs run on main, and the recording is of a release. Where the code of a release has a run of its own in which the
 # proofs held, the page links to it. Look at the run before you add a line; a release without one gets no sentence.
 RELEASE_RUNS = {"v1.1.12": 53009109816, "v1.1.13": 53079735790}
@@ -984,8 +981,6 @@ def page(recordings, tag, status_source, stills=SITE / "stills", draft=False, mo
         "cases": "".join(case_html(c, c is cases[0]) for c in cases),
         "exchanges": "".join(map(exchange_html, cases)), "invite": esc(cases[0]["invite"]),
         "proofs": proofs_html(status), "also": also_html(status), "risks": risks_html(status), "run_url": esc(run_of(status)),
-        # a letter for a reader who would not run Oxy but knows who would: a question, what it is, and the page from its top
-        "forward": esc("mailto:?subject=%s&body=%s" % (urllib.parse.quote(FORWARD), urllib.parse.quote("%s\n\n%s\n\n%s" % (ASKS, ABOUT, ADDRESS)))),
         "planted": "{:,}".format(field(status, "proofs.plants.planted")), "caught": "{:,}".format(field(status, "proofs.plants.caught")),
         "barbs": barbs_svg(field(status, "proofs.plants.planted"), field(status, "proofs.plants.caught")),
         "proof_commit": esc(proven),

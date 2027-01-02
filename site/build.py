@@ -994,7 +994,13 @@ def page(recordings, tag, status_source, stills=SITE / "stills", draft=False, mo
         files[card_place(card)] = card
     sources = {"status.json": status_text, **({"models.json": models_text} if models else {}),
                "sitemap.xml": sitemap(field(status, "proofs.at"), recorded["at"]), "llms.txt": for_assistants(recorded["version"], tag, refusals(cases))}
-    return Template((SITE / "src/index.html").read_text()).substitute(values), files, sources
+    return outward(Template((SITE / "src/index.html").read_text()).substitute(values)), files, sources
+
+
+def outward(html):
+    """Every link to another site opens in a new tab, so that the page stays open behind it. A screen reader says so after the
+    link's name, in the words of the page's element `new-tab`."""
+    return re.sub(r'<a (?=[^>]*\bhref="https?://)(?![^>]*\bhref="%s)' % re.escape(ADDRESS), '<a target="_blank" rel="noopener" aria-describedby="new-tab" ', html)
 
 
 def lean(css):
